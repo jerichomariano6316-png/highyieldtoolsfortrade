@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>High Yield Rep Database v3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,900;1,400&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --red:#E31E24; --black:#090909; --dark:#111; --gray:#1A1A1A;
+  --mid:#252525; --border:rgba(255,255,255,0.06); --white:#fff;
+  --gold:#F5A623; --green:#22C55E; --blue:#3B82F6;
+  --text:rgba(255,255,255,0.88); --muted:rgba(255,255,255,0.4);
+}
+body { font-family:'Barlow',sans-serif; background:var(--black); color:var(--white); display:flex; height:100vh; overflow:hidden; font-size:16px; }
+#sidebar { width:220px; background:var(--dark); border-right:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; z-index:10; }
+#sidebar::-webkit-scrollbar { width:2px; }
+#sidebar::-webkit-scrollbar-thumb { background:var(--red); }
+.sb-logo { padding:20px 18px 14px; border-bottom:1px solid var(--border); }
+.sb-logo .badge { background:var(--red); font-family:'Bebas Neue',sans-serif; font-size:11px; letter-spacing:2px; padding:3px 10px; display:inline-block; margin-bottom:6px; }
+.sb-logo .name { font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:2px; line-height:1.1; color:var(--muted); }
+.sb-section { padding:14px 0 4px; }
+.sb-label { font-family:'Barlow Condensed',sans-serif; font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--red); font-weight:700; padding:0 18px 6px; }
+.sb-item { display:flex; align-items:center; gap:10px; padding:9px 18px; cursor:pointer; font-size:13px; font-weight:600; color:var(--muted); transition:all .15s; border-left:3px solid transparent; }
+.sb-item:hover { color:var(--white); background:rgba(255,255,255,0.04); }
+.sb-item.active { color:var(--white); border-left-color:var(--red); background:rgba(227,30,36,0.08); }
+.sb-item .icon { font-size:15px; width:18px; text-align:center; flex-shrink:0; }
+.sb-footer { margin-top:auto; padding:14px 18px; border-top:1px solid var(--border); font-size:10px; color:rgba(255,255,255,0.18); line-height:1.6; }
+#main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+#topbar { background:var(--dark); border-bottom:1px solid var(--border); padding:0 32px; height:54px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.tb-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; }
+.tb-sub { font-size:11px; color:var(--muted); letter-spacing:1px; margin-top:1px; }
+.tb-tabs { display:flex; gap:4px; }
+.tb-tab { font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; font-weight:700; padding:6px 14px; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:all .15s; }
+.tb-tab:hover { border-color:var(--red); color:var(--white); }
+.tb-tab.active { background:var(--red); border-color:var(--red); color:#fff; }
+#content { flex:1; overflow-y:auto; padding:28px 32px 48px; }
+#content::-webkit-scrollbar { width:3px; }
+#content::-webkit-scrollbar-thumb { background:var(--red); }
+.screen { display:none; }
+.screen.active { display:block; }
+
+/* HOME */
+.home-hero { margin-bottom:28px; }
+.home-hero h1 { font-family:'Bebas Neue',sans-serif; font-size:72px; line-height:.9; letter-spacing:2px; }
+.home-hero h1 span { color:var(--red); }
+.home-hero p { font-size:14px; color:var(--muted); margin-top:10px; letter-spacing:1px; }
+.home-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; }
+.hg-card { background:var(--gray); padding:22px 20px; cursor:pointer; transition:all .2s; border:1px solid var(--border); position:relative; overflow:hidden; }
+.hg-card::after { content:'→'; position:absolute; bottom:14px; right:16px; color:var(--red); opacity:0; transition:.2s; font-size:18px; }
+.hg-card:hover { background:var(--mid); border-color:var(--red); }
+.hg-card:hover::after { opacity:1; }
+.hg-card.featured { background:var(--red); border-color:var(--red); }
+.hg-card.featured:hover { background:#c0161b; }
+.hg-card .ci { font-size:26px; margin-bottom:10px; display:block; }
+.hg-card .ct { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1.5px; margin-bottom:3px; }
+.hg-card .cs { font-size:10px; letter-spacing:1.5px; color:rgba(255,255,255,0.35); text-transform:uppercase; }
+.hg-card.featured .cs { color:rgba(255,255,255,0.6); }
+
+/* ONBOARDING */
+.onboard-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+.ob-card { background:var(--gray); border:1px solid var(--border); padding:24px; border-top:3px solid var(--red); }
+.ob-card h3 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--gold); margin-bottom:14px; }
+.ob-card ul { list-style:none; }
+.ob-card ul li { font-size:15px; line-height:1.75; color:var(--text); padding:6px 0; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:flex-start; }
+.ob-card ul li:last-child { border:none; }
+.ob-card ul li::before { content:'→'; color:var(--red); flex-shrink:0; font-size:13px; margin-top:2px; }
+.ob-wide { grid-column:1/-1; }
+.rule-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+.rule-item { background:var(--mid); padding:18px 20px; }
+.rule-num { font-family:'Bebas Neue',sans-serif; font-size:42px; color:rgba(255,255,255,0.06); line-height:1; }
+.rule-label { font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--red); font-weight:700; margin-bottom:6px; }
+.rule-text { font-size:15px; line-height:1.7; color:var(--text); }
+
+/* SECTION HEADER */
+.sec-head { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+.sec-head h2 { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:2px; }
+.sec-line { flex:1; height:1px; background:var(--border); }
+.sec-badge { font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; background:var(--red); color:#fff; padding:4px 10px; font-weight:700; }
+
+/* PITCH CARD */
+.pitch-wrap { background:var(--gray); border:1px solid var(--border); margin-bottom:20px; position:relative; overflow:hidden; }
+.pitch-wrap::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--red); }
+.pw-head { padding:20px 24px 16px; border-bottom:1px solid var(--border); display:flex; gap:14px; align-items:center; }
+.pw-icon { font-size:30px; }
+.pw-title { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:2px; line-height:1; }
+.pw-sub { font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-top:3px; }
+.pitch-steps { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:rgba(0,0,0,0.4); }
+.step { background:var(--gray); padding:22px 20px; }
+.step-num { font-family:'Bebas Neue',sans-serif; font-size:52px; color:rgba(255,255,255,0.04); line-height:1; margin-bottom:4px; }
+.step-label { font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--red); font-weight:700; margin-bottom:10px; }
+.step-body { font-size:16px; line-height:1.75; color:var(--text); }
+.step-body strong { color:#fff; font-weight:700; }
+.step-body em { color:var(--gold); font-style:normal; font-weight:600; }
+.deal-row { margin:0 24px 24px; background:var(--black); padding:16px 22px; display:flex; align-items:center; justify-content:space-between; border:1px solid var(--border); flex-wrap:wrap; gap:12px; }
+.price-big { font-family:'Bebas Neue',sans-serif; font-size:48px; color:var(--gold); line-height:1; }
+.price-note { font-size:12px; color:var(--muted); letter-spacing:1px; margin-top:2px; }
+.tags { display:flex; gap:6px; flex-wrap:wrap; }
+.tag { padding:5px 12px; font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:2px; font-weight:700; text-transform:uppercase; }
+.tag-g { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3); color:var(--green); }
+.tag-gold { background:rgba(245,166,35,.1); border:1px solid rgba(245,166,35,.3); color:var(--gold); }
+.tag-r { background:rgba(227,30,36,.1); border:1px solid rgba(227,30,36,.3); color:var(--red); }
+.callout { background:linear-gradient(90deg,var(--red),#8B0000); padding:10px 24px; display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+.callout strong { font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px; }
+.callout span { font-size:13px; color:rgba(255,255,255,.75); }
+
+/* PRODUCT CARDS */
+.prod-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:24px; }
+.pc { background:var(--gray); border:1px solid var(--border); border-top:2px solid var(--red); padding:16px 18px; display:flex; flex-direction:column; gap:4px; }
+.pc-sku { font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--red); font-weight:700; }
+.pc-name { font-size:14px; font-weight:700; color:#fff; line-height:1.3; }
+.pc-spec { font-size:12px; color:var(--muted); line-height:1.5; margin-top:2px; flex:1; }
+.pc-price { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--gold); margin-top:8px; line-height:1; }
+
+/* SCRIPTS */
+.script-block { background:var(--gray); border:1px solid var(--border); margin-bottom:10px; position:relative; overflow:hidden; }
+.script-block::before { content:''; position:absolute; top:0; left:0; bottom:0; width:3px; background:var(--red); }
+.sb-tag { font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--red); font-weight:700; padding:14px 22px 4px; }
+.sb-body { padding:0 22px 18px; font-size:16px; line-height:1.8; color:var(--text); }
+.sb-body em { color:var(--gold); font-style:normal; font-weight:600; }
+.sb-body strong { color:#fff; }
+.fill { display:inline-block; background:rgba(227,30,36,.1); border-bottom:2px solid var(--red); color:rgba(255,255,255,.45); min-width:80px; padding:0 6px; font-style:italic; font-size:14px; }
+
+/* OBJECTIONS */
+.obj-grid { display:grid; grid-template-columns:1fr 1fr; gap:2px; background:rgba(0,0,0,.3); margin-bottom:20px; }
+.obj-card { background:var(--gray); padding:22px 24px; border-top:3px solid var(--red); }
+.obj-q { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1.5px; color:var(--gold); margin-bottom:12px; }
+.obj-card ul { list-style:none; }
+.obj-card ul li { font-size:16px; line-height:1.7; color:var(--text); padding:7px 0; border-bottom:1px solid var(--border); padding-left:18px; position:relative; }
+.obj-card ul li:last-child { border:none; }
+.obj-card ul li::before { content:'→'; position:absolute; left:0; color:var(--red); font-size:12px; top:9px; }
+
+/* CHECKLIST */
+.ck-wrap { background:var(--gray); border-left:3px solid var(--red); padding:24px 28px; margin-bottom:20px; }
+.ck-title { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:2px; margin-bottom:16px; }
+.ck-row { display:flex; align-items:flex-start; gap:14px; padding:11px 0; border-bottom:1px solid var(--border); font-size:16px; color:var(--text); line-height:1.6; }
+.ck-row:last-child { border:none; }
+.ck-n { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--red); min-width:22px; line-height:1; }
+
+/* TABLES */
+.tbl-wrap { overflow-x:auto; margin-bottom:20px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+thead tr { background:var(--red); }
+th { padding:10px 14px; text-align:left; font-family:'Barlow Condensed',sans-serif; letter-spacing:1.5px; text-transform:uppercase; font-weight:700; font-size:12px; }
+tbody tr:nth-child(even) { background:var(--mid); }
+tbody tr:nth-child(odd) { background:var(--gray); }
+td { padding:10px 14px; color:var(--text); border-bottom:1px solid var(--border); font-size:14px; }
+td.gold { color:var(--gold); font-weight:700; font-family:'Barlow Condensed',sans-serif; font-size:16px; }
+
+/* TWO COL */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:2px; background:rgba(0,0,0,.3); margin-bottom:20px; }
+.col-card { background:var(--gray); padding:22px 24px; }
+.col-card h4 { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1.5px; color:var(--gold); margin-bottom:12px; }
+.col-card ul { list-style:none; }
+.col-card ul li { font-size:14px; color:var(--text); padding:6px 0; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+.col-card ul li::before { content:'✓'; color:var(--green); font-weight:700; font-size:12px; flex-shrink:0; }
+
+/* INFO BOX */
+.info-box { background:rgba(59,130,246,.07); border:1px solid rgba(59,130,246,.2); padding:14px 20px; font-size:14px; color:rgba(255,255,255,.65); line-height:1.7; margin-bottom:20px; }
+.info-box strong { color:var(--blue); }
+
+/* EMAIL */
+.email-card { background:var(--dark); border:1px solid var(--border); padding:32px; margin-bottom:20px; }
+.email-from { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:18px; }
+.email-subj { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; margin-bottom:16px; }
+.email-body { font-size:16px; line-height:1.85; color:var(--text); }
+.email-body p { margin-bottom:14px; }
+
+/* DIVIDER */
+.divider { display:flex; align-items:center; gap:12px; margin:22px 0 14px; }
+.div-label { font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--red); font-weight:700; white-space:nowrap; }
+.div-line { flex:1; height:1px; background:var(--border); }
+
+/* PRODUCT LINKS */
+.links-table { width:100%; border-collapse:collapse; margin-bottom:20px; }
+.links-table thead tr { background:var(--red); }
+.links-table th { padding:11px 16px; text-align:left; font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+.links-table tbody tr:nth-child(odd) { background:var(--gray); }
+.links-table tbody tr:nth-child(even) { background:var(--mid); }
+.links-table td { padding:14px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.links-table .cat-row td { background:rgba(227,30,36,0.08); border-left:3px solid var(--red); font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:2px; color:var(--red); padding:8px 16px; }
+.link-btn { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; font-weight:700; transition:all .2s; white-space:nowrap; }
+.link-btn-blue { background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); color:var(--blue); }
+.link-btn-blue:hover { background:rgba(59,130,246,0.25); }
+.link-btn-gold { background:rgba(245,166,35,0.1); border:1px solid rgba(245,166,35,0.3); color:var(--gold); }
+.link-btn-gold:hover { background:rgba(245,166,35,0.25); }
+.prod-label { font-size:14px; font-weight:700; color:#fff; margin-bottom:2px; }
+.prod-meta { font-size:11px; color:var(--muted); }
+
+/* PRICE READER */
+.pr-upload-box { background:var(--gray); border:2px dashed rgba(255,255,255,0.15); padding:48px; text-align:center; cursor:pointer; transition:all .2s; margin-bottom:20px; }
+.pr-upload-box:hover { border-color:var(--red); background:var(--mid); }
+.pr-sheet-tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:14px; }
+.pr-tab-btn { font-family:'Barlow Condensed',sans-serif; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; font-weight:700; padding:5px 12px; border:1px solid var(--border); color:var(--muted); background:var(--gray); cursor:pointer; transition:all .15s; }
+.pr-tab-btn:hover { color:#fff; border-color:var(--red); }
+.pr-tab-btn.active { background:var(--red); border-color:var(--red); color:#fff; }
+
+::-webkit-scrollbar { width:3px; height:3px; }
+::-webkit-scrollbar-thumb { background:var(--red); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sb-logo">
+    <div class="badge">HIGH YIELD</div>
+    <div class="name">REP DATABASE<br>V3 · 2025</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Start Here</div>
+    <div class="sb-item active" onclick="show('home')"><span class="icon">🏠</span>Home</div>
+    <div class="sb-item" onclick="show('onboard')"><span class="icon">🎓</span>New Rep Guide</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Sales Tools</div>
+    <div class="sb-item" onclick="show('scripts')"><span class="icon">📞</span>Scripts</div>
+    <div class="sb-item" onclick="show('objections')"><span class="icon">💬</span>Objections</div>
+    <div class="sb-item" onclick="show('checklist')"><span class="icon">✅</span>Closing Checklist</div>
+    <div class="sb-item" onclick="show('email')"><span class="icon">✉️</span>Email Templates</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Products</div>
+    <div class="sb-item" onclick="show('saw');setTab('saw','recip')"><span class="icon">🪚</span>Saw Blades</div>
+    <div class="sb-item" onclick="show('drill');setTab('drill','jobber')"><span class="icon">🔩</span>Drill Bits</div>
+    <div class="sb-item" onclick="show('abrasive')"><span class="icon">⚙️</span>Abrasive Wheels</div>
+    <div class="sb-item" onclick="show('powertools')"><span class="icon">🔌</span>Power Tools</div>
+    <div class="sb-item" onclick="show('safety')"><span class="icon">🦺</span>Safety Products</div>
+    <div class="sb-item" onclick="show('protective')"><span class="icon">🥼</span>Protective Clothing</div>
+    <div class="sb-item" onclick="show('gloves')"><span class="icon">🧤</span>Gloves</div>
+    <div class="sb-item" onclick="show('marking')"><span class="icon">🖊️</span>Marking</div>
+    <div class="sb-item" onclick="show('firstaid')"><span class="icon">🏥</span>First Aid Kits</div>
+    <div class="sb-item" onclick="show('earprotection')"><span class="icon">👂</span>Ear Protection</div>
+    <div class="sb-item" onclick="show('fastening')"><span class="icon">🔧</span>Fastening</div>
+    <div class="sb-item" onclick="show('electric')"><span class="icon">⚡</span>Wire & Electrical</div>
+    <div class="sb-item" onclick="show('knives')"><span class="icon">🔪</span>Knives Etc.</div>
+    <div class="sb-item" onclick="show('lighting')"><span class="icon">💡</span>Lighting</div>
+    <div class="sb-item" onclick="show('misc')"><span class="icon">🧰</span>Miscellaneous</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Reference</div>
+    <div class="sb-item" onclick="show('trades')"><span class="icon">🏗️</span>Products by Trade</div>
+  </div>
+  <div class="sb-footer">
+    📞 888-882-8665<br>jay@toolsforthetrades.com<br>callfortools.com<br><br>
+    Free Shipping · Net 30 · Use 1 Blade Before You Pay
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div>
+      <div class="tb-title" id="tb-title">HOME</div>
+      <div class="tb-sub">High Yield Industrial — Rep Resource Database</div>
+    </div>
+    <div class="tb-tabs" id="tb-tabs"></div>
+  </div>
+  <div id="content">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <div class="home-hero">
+        <h1>TOOLS FOR<br><span>THE TRADES</span></h1>
+        <p>Rep Resource Database · Sales Scripts · Pitches · Products · Training</p>
+      </div>
+      <div class="home-grid">
+        <div class="hg-card featured" onclick="show('onboard')"><span class="ci">🎓</span><div class="ct">New Rep Guide</div><div class="cs">Start Here — Read First</div></div>
+        <div class="hg-card" onclick="show('scripts')"><span class="ci">📞</span><div class="ct">Scripts</div><div class="cs">Cold Call · Paid Accounts</div></div>
+        <div class="hg-card" onclick="show('objections')"><span class="ci">💬</span><div class="ct">Objections</div><div class="cs">Handle Any Pushback</div></div>
+        <div class="hg-card" onclick="show('checklist')"><span class="ci">✅</span><div class="ct">Closing Checklist</div><div class="cs">Never Miss a Step</div></div>
+        <div class="hg-card" onclick="show('saw');setTab('saw','recip')"><span class="ci">🪚</span><div class="ct">Saw Blades</div><div class="cs">Recip · Demo · Diamond · Oscil</div></div>
+        <div class="hg-card" onclick="show('drill');setTab('drill','jobber')"><span class="ci">🔩</span><div class="ct">Drill Bits</div><div class="cs">Jobber · SDS · Hole Saws</div></div>
+        <div class="hg-card" onclick="show('abrasive')"><span class="ci">⚙️</span><div class="ct">Abrasive Wheels</div><div class="cs">Cut-Off · Grinding · Flap</div></div>
+        <div class="hg-card" onclick="show('safety')"><span class="ci">🦺</span><div class="ct">Safety</div><div class="cs">PPE · First Aid · Hard Hats</div></div>
+        <div class="hg-card" onclick="show('fastening')"><span class="ci">🔧</span><div class="ct">Fastening</div><div class="cs">Anchors · Zamac · Tape</div></div>
+        <div class="hg-card" onclick="show('electric')"><span class="ci">⚡</span><div class="ct">Wire & Electrical</div><div class="cs">Wire Nuts · Cable Ties · Tape</div></div>
+        <div class="hg-card" onclick="show('pricereader')"><span class="ci">📊</span><div class="ct">Price Sheet Reader</div><div class="cs">Upload XLSX · Live Links</div></div>
+        <div class="hg-card" onclick="show('links')"><span class="ci">🔗</span><div class="ct">Product Links</div><div class="cs">Customer & Rep Links</div></div>
+      </div>
+    </div>
+
+    <!-- NEW REP GUIDE -->
+    <div class="screen" id="screen-onboard">
+      <div class="sec-head"><h2>New Rep Guide</h2><div class="sec-line"></div><div class="sec-badge">Start Here</div></div>
+      <div class="onboard-grid">
+        <div class="ob-card"><h3>What We Sell</h3><ul>
+          <li>Saw blades — recip, demo, oscillating, diamond, jigsaw, circular</li>
+          <li>Drill bits — jobber kits, SDS, hole saws, self-feed</li>
+          <li>Abrasive wheels — cut-off, grinding, flap discs</li>
+          <li>Safety — glasses, hard hats, first aid kits, vests, gloves</li>
+          <li>Fastening — anchors, zamac, cable ties, tape, sharpies</li>
+          <li>Wire & electrical — wire nuts, cable ties, terminals, speedwrap</li>
+        </ul></div>
+        <div class="ob-card"><h3>How We Sell</h3><ul>
+          <li>Phone outreach — cold calls + paid account follow-up</li>
+          <li>Every deal includes freight paid + Net 30 billing</li>
+          <li>Lead with a FREE tool to open the door (Bosch, DeWalt, etc.)</li>
+          <li>Qualify first — wood or metal? What trade? How many guys?</li>
+          <li>Close on ONE BOX. Never oversell on first contact.</li>
+          <li>Use "Use 1 blade before you pay" on skeptical buyers</li>
+        </ul></div>
+        <div class="ob-card ob-wide"><h3>The 6 Golden Rules</h3>
+          <div class="rule-grid">
+            <div class="rule-item"><div class="rule-num">1</div><div class="rule-label">Always Qualify</div><div class="rule-text">Ask what they cut, what trade, how many guys. Never pitch blind.</div></div>
+            <div class="rule-item"><div class="rule-num">2</div><div class="rule-label">Lead With the Free Tool</div><div class="rule-text">The free Bosch/DeWalt is your door opener. Mention it in the first 10 seconds.</div></div>
+            <div class="rule-item"><div class="rule-num">3</div><div class="rule-label">One Box to Start</div><div class="rule-text">Don't push 2 or 3 boxes on a new account. Close on 1 box and build trust.</div></div>
+            <div class="rule-item"><div class="rule-num">4</div><div class="rule-label">Freight Paid + Net 30</div><div class="rule-text">Always state these — they reduce friction and separate us from competitors.</div></div>
+            <div class="rule-item"><div class="rule-num">5</div><div class="rule-label">Handle Objections Fast</div><div class="rule-text">Never argue. Offer a half box. Use the favor-favor close. Keep moving.</div></div>
+            <div class="rule-item"><div class="rule-num">6</div><div class="rule-label">Close the Loop</div><div class="rule-text">Run the full closing checklist every time. Address, PO#, verification call — no skips.</div></div>
+          </div>
+        </div>
+        <div class="ob-card"><h3>Best Products to Lead With</h3><ul>
+          <li>Recip blades — highest close rate, best free tool pairing</li>
+          <li>Safety glasses — $4.99/pair, easy add-on, high margin</li>
+          <li>Metal cased first aid kits — half-off story sells itself</li>
+          <li>4.5" cut-off wheels — $2.99 price shock, Bosch grinder promo</li>
+          <li>Oscillating blades — biggest mover past 6 months</li>
+          <li>Jobber drill bit kits — Snap-On comparison closes the deal</li>
+        </ul></div>
+        <div class="ob-card"><h3>Vendors to Target vs. Skip</h3><ul>
+          <li>✅ 84 Lumber, ABC Supply, Ferguson's, Graybar</li>
+          <li>✅ Morrison Supply, Rexel, Sherwin Williams</li>
+          <li>✅ Sunbelt Rentals, Allied, Granger (needs acct #)</li>
+          <li>❌ Fastenal — skip</li>
+          <li>❌ Menards, O'Reilly Auto, United Rentals — skip</li>
+          <li>❌ United Plumbing Supply, Stock Building Supply — skip</li>
+        </ul></div>
+        <div class="ob-card ob-wide"><h3>Drop Ship Rules</h3><ul>
+          <li>Must be a Class 10 account in good standing</li>
+          <li>Order must be over $300</li>
+          <li>Contact the office for approval before promising a drop ship</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <div class="screen" id="screen-scripts">
+      <div class="sec-head"><h2>Sales Scripts</h2><div class="sec-line"></div><div class="sec-badge">Cold Call · Paid Accounts</div></div>
+      <div class="info-box"><strong>Remember:</strong> These are frameworks — not lines to read verbatim. Sound like yourself. Build rapport fast, qualify, deliver value, make the deal.</div>
+      <div class="divider"><div class="div-label">Cold Call — New Accounts</div><div class="div-line"></div></div>
+      <div class="script-block"><div class="sb-tag">Step 1 — The Hook (First 10 Seconds)</div><div class="sb-body">Hey <span class="fill">Buyer Name</span>, this is <span class="fill">Your Name</span> with MK Morse, Bosch, Lenox, Diablo and <strong>High Yield Industrial</strong>. Hope you're doing well. <em>I'm running a promotion to GIVE YOU a brand new Bosch 12-amp Reciprocating Saw — completely FOR FREE.</em> But I have to ask you one question first…</div></div>
+      <div class="script-block"><div class="sb-tag">Step 2 — Qualify</div><div class="sb-body">When your guys are out in the field using a reciprocating saw — <em>do they cut more wood or metal?</em><br><br><strong>Wood:</strong> Lead with Wild / MK Morse wood blades (5/8 TPI)<br><strong>Metal:</strong> Lead with Wild metal blades (14–18 TPI)<br><strong>Both:</strong> Lead with combo Wild 8/14 or 10/14</div></div>
+      <div class="script-block"><div class="sb-tag">Step 3 — The Value Statement</div><div class="sb-body">These blades are built through Bosch's <em>25-year manufacturing partnership</em> — we call them "Wild Blades." <strong>8% Cobalt matrix high spring steel.</strong> Precision-ground teeth, thicker kerf, less vibration, straighter cuts. Exaggerated tip for plunge cuts. Reinforced for nail-embedded wood. <em>These are not hardware store blades.</em></div></div>
+      <div class="script-block"><div class="sb-tag">Step 4 — Price & The Deal</div><div class="sb-body">Normally you see these going for <em>$5.99 a blade</em> — I have them for you today at only <em>$4.99.</em> Work with me today — freight paid, open <strong>30-day billing</strong>, and that <em>brand new Bosch 12-amp Recip Saw — completely FREE</em> with just one box. 200 blades. That's it.</div></div>
+      <div class="script-block"><div class="sb-tag">Step 5 — Mini Close (If They Hesitate)</div><div class="sb-body">Look — I know you don't know me yet. <strong>Use ONE blade before you even pay.</strong> If it's not the best blade your guys have ever used, send the whole box back. I'm that confident. But I've never had a box come back. <em>So — where do you want UPS to drop these off?</em></div></div>
+      <div class="divider"><div class="div-label">Paid Account — Warm Follow-Up</div><div class="div-line"></div></div>
+      <div class="script-block"><div class="sb-tag">Warm Opener</div><div class="sb-body">Hey <span class="fill">Buyer Name</span>, this is <span class="fill">Your Name</span> — ya know, the guy who got you the <span class="fill">blades</span> and the free <span class="fill">Tool</span> back in <span class="fill">Month</span>? How you been? Keeping busy?<br><br>Great — I've got <em>just one thing</em> to run by you and I'll let you go — fair enough?</div></div>
+      <div class="script-block"><div class="sb-tag">Paid Account Order — In Order</div><div class="sb-body"><strong>1.</strong> Quick warm-up — make them laugh, remind them who you are<br><strong>2.</strong> Pump up the quality — "guys loved them right?"<br><strong>3.</strong> Compare to what they'd pay elsewhere<br><strong>4.</strong> Build curiosity — don't tell them the box count, make them ask<br><strong>5.</strong> <em>Cut & Close</em> — Favor-Favor-Favor</div></div>
+      <div class="divider"><div class="div-label">The Favor-Favor-Favor Close</div><div class="div-line"></div></div>
+      <div class="script-block"><div class="sb-tag">Use This When They're Almost There</div><div class="sb-body"><em>"Look — I'm going to do you three favors today."</em><br><br><strong>Favor 1:</strong> I'm going to mix this box exactly the way you need it.<br><strong>Favor 2:</strong> I'm going to lock you in at this price for your next buy too.<br><strong>Favor 3:</strong> I'm shipping you that free tool — no strings. Just for giving me a shot.<br><br><em>"All I ask is one favor back — when you see I keep my word, just call me for your next order. Fair enough?"</em></div></div>
+    </div>
+
+    <!-- OBJECTIONS -->
+    <div class="screen" id="screen-objections">
+      <div class="sec-head"><h2>Objections</h2><div class="sec-line"></div><div class="sec-badge">Handle Any Pushback</div></div>
+      <div class="info-box"><strong>Rule:</strong> Never argue. Never fold. Acknowledge → Reframe → Offer a smaller yes. Every objection is a buying signal.</div>
+      <div class="obj-grid">
+        <div class="obj-card"><div class="obj-q">"What's Your Phone Number?"</div><ul><li>My name and toll-free number will be right on the packing slip. <strong>Where do you want UPS to drop these off?</strong></li><li>You're gonna call me back? Come on <span class="fill">Name</span> — I can't hold my breath that long!</li><li>The guys who say that never call. Let's just get this going right now.</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"I Need to Talk to My Partner"</div><ul><li>Why's that? (pause — let them explain)</li><li>You wouldn't be partners if you didn't trust each other's judgment, right?</li><li>Come on — we're not talking a new truck. We're talking <strong>$___</strong> worth of blades your guys use anyway.</li><li>Tell you what — grab a half box. You don't even need to bring it up.</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"I Still Have a Box From Last Time!"</div><ul><li>The reason you got so many last time is you got a <strong>great price</strong>, right?</li><li>That means your guys are burning through them — you'll need more sooner than you think.</li><li>I'll just run you out a <strong>half box</strong> and lock this price for your next full buy.</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"Too Expensive / Too Many"</div><ul><li>Forget the full box — I'll have my warehouse put together a <strong>half box — 100 blades.</strong></li><li>Same case lot price. Still get the free tool.</li><li>All I ask: when you see I treat you right, just come back to me. Fair enough?</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"Send Me Info / A Catalog First"</div><ul><li>I can send info all day, but your guys aren't going to cut anything with a brochure.</li><li>Let me send you a <strong>small mixed box</strong> instead. Try the blades. If they're not everything I said — send them back.</li><li>Give me 5 days. Just don't beat me up so much next time!</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"We Have a Supplier Already"</div><ul><li>I'm not asking you to leave them. I'm asking you to try ONE BOX.</li><li>If your supplier gives you freight paid, Net 30, and a free tool — stay with them. But I'd bet they don't.</li><li>You don't even pay until after you've used them.</li></ul></div>
+        <div class="obj-card"><div class="obj-q">"We're Slow Right Now"</div><ul><li>That's exactly why now is the right time — stock up while you're slow, ready when it picks back up.</li><li>Smallest box possible, 30 days to pay. No risk at all.</li></ul></div>
+        <div class="obj-card"><div class="obj-q">Keeping the Sale</div><ul><li>When you see I keep my word, you'll come back to me.</li><li>I'm mixing the box with <span class="fill">Products</span>, putting you on 30-day billing, and shipping the <span class="fill">Free Tool</span> at no charge.</li><li>When it lands and you see I nailed it — <strong>that's when you call me back.</strong></li></ul></div>
+      </div>
+    </div>
+
+    <!-- CLOSING CHECKLIST -->
+    <div class="screen" id="screen-checklist">
+      <div class="sec-head"><h2>Closing Checklist</h2><div class="sec-line"></div><div class="sec-badge">Every Order · No Exceptions</div></div>
+      <div class="info-box"><strong>Important:</strong> Run this on every order before you hang up. Missing one step can kill a delivery or a repeat.</div>
+      <div class="ck-wrap">
+        <div class="ck-title">Before You Hang Up — In Order</div>
+        <div class="ck-row"><div class="ck-n">1</div>Does Federal Express do a good job for you?</div>
+        <div class="ck-row"><div class="ck-n">2</div>Confirm shipping address — must match billing. Read it back.</div>
+        <div class="ck-row"><div class="ck-n">3</div>Confirm last name of buyer — ask for spelling.</div>
+        <div class="ck-row"><div class="ck-n">4</div>Confirm full company name — spelling and any DBA.</div>
+        <div class="ck-row"><div class="ck-n">5</div>Go over exactly what they're getting — product, quantity, free tool. Give verbal total.</div>
+        <div class="ck-row"><div class="ck-n">6</div>Get a Purchase Order number — or mark as Verbal / Shop approval.</div>
+        <div class="ck-row"><div class="ck-n">7</div>If order is over $300 — collect 3 trade references before ending the call.</div>
+        <div class="ck-row"><div class="ck-n">8</div>Tell them verification will call from 480 or 570 — instruct them to pick up. Confirm free tool included.</div>
+      </div>
+      <div class="divider"><div class="div-label">3 References — What to Collect</div><div class="div-line"></div></div>
+      <div class="ck-wrap">
+        <div class="ck-title">Per Reference</div>
+        <div class="ck-row"><div class="ck-n">A</div>Company name of the reference</div>
+        <div class="ck-row"><div class="ck-n">B</div>Contact name at the reference company</div>
+        <div class="ck-row"><div class="ck-n">C</div>Phone number for the reference</div>
+        <div class="ck-row"><div class="ck-n">D</div>How long have they done business with that supplier?</div>
+      </div>
+      <div class="divider"><div class="div-label">Top Products · Quick Reference</div><div class="div-line"></div></div>
+      <div class="two-col">
+        <div class="col-card"><h4>💰 Best Products to Lead With</h4><ul>
+          <li>Recip Blades — highest close rate</li><li>Safety Glasses — easy add-on</li>
+          <li>Metal Cased First Aid Kits — half-price story</li><li>4-½" Cutoff Wheels — price shock close</li>
+          <li>Oscillating Blades — biggest mover last 6 months</li><li>Speedwrap / Velcro — electrical add-on</li>
+        </ul></div>
+        <div class="col-card"><h4>📋 Drop Ship Rules</h4><ul>
+          <li>Must be a Class 10 account</li><li>Order must be over $300</li>
+          <li>Must be a paid client in good standing</li><li>Contact office for approval before drop shipping</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <!-- EMAIL -->
+    <div class="screen" id="screen-email">
+      <div class="sec-head"><h2>Email Templates</h2><div class="sec-line"></div><div class="sec-badge">Web ERP · 30/Day Blitz</div></div>
+      <div class="info-box"><strong>Instructions:</strong> Send 30 emails per day to Web ERP leads. Log send date + response in ERP notes after every send.</div>
+      <div class="divider"><div class="div-label">Template 1 — First Touch</div><div class="div-line"></div></div>
+      <div class="email-card">
+        <div class="email-from">FROM: <strong>Jay Wilding</strong> · jay@toolsforthetrades.com · 888-882-8665 ext. 1017</div>
+        <div class="email-subj">Quick Question — Still Taking Orders?</div>
+        <div class="email-body">
+          <p>Hi <strong>[First Name]</strong>,</p>
+          <p>My name is <strong>[Your Name]</strong> with <strong>High Yield Industrial / Tools for the Trades</strong>. I'm reaching out to see if your business is still active and taking orders.</p>
+          <p>We supply <strong>saw blades, drill bits, safety products, and fastening supplies</strong> at prices that beat the supply houses — with free shipping and Net 30 billing.</p>
+          <p>I'd love to get our updated price sheet in front of your owner or buyer. Just reply <strong>YES</strong> and I'll send it right over.</p>
+          <p><strong>[Your Name]</strong><br>High Yield Industrial · 888-882-8665 ext. 1017 · callfortools.com<br><em>Free Shipping · Net 30 · Use 1 Blade Before You Pay</em></p>
+        </div>
+      </div>
+      <div class="divider"><div class="div-label">Template 2 — Follow-Up (3–5 Days Later)</div><div class="div-line"></div></div>
+      <div class="email-card">
+        <div class="email-from">FROM: <strong>Jay Wilding</strong> · jay@toolsforthetrades.com · 888-882-8665 ext. 1017</div>
+        <div class="email-subj">Following Up — New Price Sheet for [Company Name]</div>
+        <div class="email-body">
+          <p>Hi <strong>[First Name]</strong>,</p>
+          <p>Just circling back — didn't want this to get buried.</p>
+          <p>We're running a promo where new accounts get a <strong>FREE Bosch power tool</strong> with their first box order. Competitive pricing on saw blades, drill bits, safety gear, and fastening products.</p>
+          <p>Can I send the price sheet to you or a buyer? Just hit <strong>REPLY</strong> — takes 10 seconds.</p>
+          <p><strong>[Your Name]</strong><br>High Yield Industrial · 888-882-8665 ext. 1017 · callfortools.com</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAW BLADES -->
+    <div class="screen" id="screen-saw">
+      <div class="sec-head"><h2>Saw Blades</h2><div class="sec-line"></div><div class="sec-badge">Recip · Demo · Oscillating · Diamond · Jigsaw · Circular</div></div>
+      <div id="saw-recip">
+        <div class="callout"><strong>🔥 TOP MOVER</strong><span>FREE Bosch 12-Amp Recip Saw with 1 box · 200 blades · $998</span></div>
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">🪚</div><div><div class="pw-title">WILD / MK MORSE / DIABLO — RECIP BLADES</div><div class="pw-sub">High Yield · MK Morse · Bosch · Lenox · Diablo · 6" · 9" · 12" · Wood & Metal</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">The Hook</div><div class="step-body">Hey <span class="fill">Buyer</span>, this is <span class="fill">Name</span> with MK Morse, Bosch, Lenox, Diablo and High Yield. I'm running a promotion to <strong>GIVE YOU a brand new Bosch 12-amp Recip Saw — FOR FREE.</strong> But I have to ask you one question first…</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">Qualify</div><div class="step-body">When your guys are out in the field — <strong>do they cut more wood or metal?</strong><br><br><em>Wood → Wild 5/8 TPI · Metal → Wild 14–18 TPI · Both → Wild 8/14</em></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Value</div><div class="step-body"><strong>8% Cobalt & matrix high spring steel</strong> — Bosch's 25-year partnership. Precision-ground teeth, thicker kerf, exaggerated plunge tip, reinforced for <strong>nail-embedded wood.</strong></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Normally <strong>$5.99/blade.</strong> My price — <em>$4.99.</em> Freight paid, 30-day account, <strong>FREE Bosch Recip Saw</strong> with 1 box of 200.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$4.99</div><div class="price-note">per blade · 200/box = $998</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Bosch 12-Amp Recip Saw</span></div></div>
+        </div>
+        <div class="divider"><div class="div-label">Wild Blade SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">W658</div><div class="pc-name">Wild 6" Wood w/Nails</div><div class="pc-spec">5/8 TPI · .050" wide</div><div class="pc-price">$3.39</div></div>
+          <div class="pc"><div class="pc-sku">W958</div><div class="pc-name">Wild 9" Wood w/Nails</div><div class="pc-spec">5/8 TPI · .050" wide</div><div class="pc-price">$3.09</div></div>
+          <div class="pc"><div class="pc-sku">W1258</div><div class="pc-name">Wild 12" Wood w/Nails</div><div class="pc-spec">5/8 TPI · .050" wide</div><div class="pc-price">$3.89</div></div>
+          <div class="pc"><div class="pc-sku">W6814</div><div class="pc-name">Wild 6" Metal & Wood</div><div class="pc-spec">8/14 TPI · .035" wide</div><div class="pc-price">$3.09</div></div>
+          <div class="pc"><div class="pc-sku">W91014</div><div class="pc-name">Wild 9" Metal & Wood</div><div class="pc-spec">10/14 TPI · .05" wide</div><div class="pc-price">$3.09</div></div>
+          <div class="pc"><div class="pc-sku">W614</div><div class="pc-name">Wild 6" Heavy Metal</div><div class="pc-spec">14 TPI · .035" wide</div><div class="pc-price">$1.99</div></div>
+          <div class="pc"><div class="pc-sku">W618</div><div class="pc-name">Wild 6" Medium Metal</div><div class="pc-spec">18 TPI · .035" wide</div><div class="pc-price">$1.99</div></div>
+          <div class="pc"><div class="pc-sku">MKM66</div><div class="pc-name">MK Morse 6" Wood</div><div class="pc-spec">6 TPI · .050" wide</div><div class="pc-price">$2.79</div></div>
+          <div class="pc"><div class="pc-sku">MKM96</div><div class="pc-name">MK Morse 9" Wood</div><div class="pc-spec">6 TPI · .050" wide</div><div class="pc-price">$3.59</div></div>
+          <div class="pc"><div class="pc-sku">MKM126</div><div class="pc-name">MK Morse 12" Wood</div><div class="pc-spec">6 TPI · .050" wide</div><div class="pc-price">$4.69</div></div>
+          <div class="pc"><div class="pc-sku">MKM1610</div><div class="pc-name">MK Morse 6" Tall Demo</div><div class="pc-spec">10 TPI · .042" wide · 1" tall</div><div class="pc-price">$3.09</div></div>
+          <div class="pc"><div class="pc-sku">EZ68C</div><div class="pc-name">EZARC Carbide 6" — 50x Life</div><div class="pc-spec">8 TPI · Carbide tipped</div><div class="pc-price">$10.69</div></div>
+        </div>
+      </div>
+      <div id="saw-demo" style="display:none">
+        <div class="callout"><strong>🔥 PROMO</strong><span>FREE DeWalt 20V Drill OR Bosch Recip Saw with 1 box</span></div>
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">🏗️</div><div><div class="pw-title">DEMO RECIPROCATING BLADES</div><div class="pw-sub">Wild · Diablo · 1" Tall Body · Thick Kerf · Nail-Embedded Wood & Heavy Metal</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">Our Wild/Diablo Demo Blades are <strong>1 inch tall</strong> — thicker than any standard recip blade. Built for heavy demolition. One question — <strong>wood or metal?</strong></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body"><strong>Extra thick kerf</strong> for maximum control, less vibration, straighter cuts. Exaggerated tip for <strong>plunge cuts.</strong> Reinforced for <strong>nail-embedded demo work.</strong></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Normally <strong>$6–7/blade.</strong> Freight paid, 30-day account — <em>$4.99 a blade.</em></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">ONE box — <strong>DeWalt 20V Drill OR Bosch 12-Amp Recip FOR FREE.</strong> Just 200 blades.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$4.99</div><div class="price-note">per blade · 200/box = $998</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE DeWalt 20V or Bosch Recip</span></div></div>
+        </div>
+        <div class="divider"><div class="div-label">Demo SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">W658D</div><div class="pc-name">Wild 6" Demo — Tall Body</div><div class="pc-spec">5/8 TPI · 0.062" wide</div><div class="pc-price">$3.39</div></div>
+          <div class="pc"><div class="pc-sku">W958D</div><div class="pc-name">Wild 9" Demo — Tall Body</div><div class="pc-spec">5/8 TPI · 0.062" wide</div><div class="pc-price">$4.09</div></div>
+          <div class="pc"><div class="pc-sku">W1258D</div><div class="pc-name">Wild 12" Demo — Tall Body</div><div class="pc-spec">5/8 TPI · 0.062" wide</div><div class="pc-price">$5.49</div></div>
+          <div class="pc"><div class="pc-sku">W6810D</div><div class="pc-name">Wild 6" Demo — Heavy Metal</div><div class="pc-spec">8/10 TPI · 0.063" wide</div><div class="pc-price">$3.39</div></div>
+          <div class="pc"><div class="pc-sku">W9810D</div><div class="pc-name">Wild 9" Demo — Heavy Metal</div><div class="pc-spec">8/10 TPI · 0.063" wide</div><div class="pc-price">$4.49</div></div>
+          <div class="pc"><div class="pc-sku">DS0912BW</div><div class="pc-name">Diablo 9" Demo Wood 4/6 TPI</div><div class="pc-spec">0.062" · nail-embedded wood</div><div class="pc-price">$5.99</div></div>
+        </div>
+      </div>
+      <div id="saw-oscil">
+        <div class="callout"><strong>🔥 BIGGEST MOVER</strong><span>Last 6 months — FREE Oscillating Tool with 1 box of 50 blades</span></div>
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">⚙️</div><div><div class="pw-title">CARBIDE MULTI TOOL BLADES</div><div class="pw-sub">Bosch Starlock · EZARC Titanium & Carbide · Dremel Universal · 8% Cobalt</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">One of my fastest-moving items — <strong>Multipurpose Oscillating Blades.</strong> You guys use the multi-tool on the job, right?</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">Qualify</div><div class="step-body"><span class="fill">Buyer Name</span> — when you use them, <strong>do you cut more wood or metal?</strong></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Value</div><div class="step-body">Bosch Starlock — <strong>8% Cobalt</strong>, tons of blade life, compatible with <strong>almost every oscillating tool</strong> on the market. Supply houses charge $16–17 for these.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">My price — <em>$12.99.</em> Freight paid, 30-day bill, <strong>FREE brand new Oscillating Tool</strong> with 1 box of 50.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$12.99</div><div class="price-note">per blade · 50/box = $649.50</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Oscillating Tool</span></div></div>
+        </div>
+
+        <!-- CARBIDE PITCH -->
+        <div class="pitch-wrap" style="margin-top:20px;">
+          <div class="pw-head"><div class="pw-icon">💎</div><div><div class="pw-title">CARBIDE MULTI TOOL BLADES — TRIAL CLOSE</div><div class="pw-sub">When They Push Back · Roll With Every Objection · Assume the Sale</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Agree First</div><div class="step-body">When you get the buyer on the phone — <strong>roll with it.</strong> Every objection, agree with them first and keep them on the phone.<br><br><em>"My best customer told me the same thing. Can I make a suggestion?"</em></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">The Trial Offer</div><div class="step-body">Instead of the FREE grinder, let's do this:<br><br><em>"I have an open box with just <strong>12–24 blades left.</strong> I'll keep you at the same price and send you the <strong>12 blades for $167.88 delivered."</strong></em></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Test Close</div><div class="step-body"><em>"When they get there, pull one out and give it to your best guy. Let him <strong>beat it up for a day or two.</strong> If he tells you they're awesome — cut me a check. But more importantly, <strong>when you need more, call me back."</strong></em></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">Assume the Sale</div><div class="step-body"><em>"Low risk for you — and if they perform, we earn the business."</em><br><br><strong>Are you still located at</strong> <span class="fill">read address</span>? <strong>Does UPS treat you good? What's a good email for tracking and the invoice?</strong></div></div>
+          </div>
+          <div class="deal-row">
+            <div><div class="price-big">$167.88</div><div class="price-note">12 blades delivered · Trial close · No risk</div></div>
+            <div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Pay After Testing</span><span class="tag tag-gold">⭐ Assume the Sale</span></div>
+          </div>
+        </div>
+
+        <div class="divider"><div class="div-label">Oscillating SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">OSL114F</div><div class="pc-name">Bosch Starlock HCS — Flush Cut</div><div class="pc-spec">Starlock · Wood/Drywall</div><div class="pc-price">$16.09</div></div>
+          <div class="pc"><div class="pc-sku">OSL312F</div><div class="pc-name">Bosch Starlock Bi-Metal</div><div class="pc-spec">Starlock · Wood & Metal</div><div class="pc-price">$12.39</div></div>
+          <div class="pc"><div class="pc-sku">EZ801111</div><div class="pc-name">EZARC Titanium — Universal</div><div class="pc-spec">Metal/Wood/Nails · 1-1/4"×2-3/4"</div><div class="pc-price">$7.09</div></div>
+          <div class="pc"><div class="pc-sku">EZ801113</div><div class="pc-name">EZARC Carbide — Hardened Metal</div><div class="pc-spec">30× life vs bi-metal · Universal</div><div class="pc-price">$12.69</div></div>
+          <div class="pc"><div class="pc-sku">MM450U</div><div class="pc-name">Dremel Universal 3"</div><div class="pc-spec">No adapter needed · Wood/Drywall</div><div class="pc-price">$8.79</div></div>
+          <div class="pc"><div class="pc-sku">MM494U</div><div class="pc-name">Dremel Universal 2-3/4"</div><div class="pc-spec">Pipes & 2×4 studs</div><div class="pc-price">$13.19</div></div>
+        </div>
+      </div>
+      <div id="saw-diamond" style="display:none">
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">💎</div><div><div class="pw-title">DIAMOND BLADES</div><div class="pw-sub">Razor · Ripper · Wild · Red Reaper · Tiger · Metal King · Tile · Lancer</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body"><strong>What kind of saw are you running diamond blades on?</strong><br><br>Cutoff · Handheld Masonry · Angle Grinder · Tile Saw · Walk-Behind?</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">Qualify</div><div class="step-body">What are you mostly cutting? <strong>12" or 14"?</strong><br><br><em>Match blade to material and saw type before pitching.</em></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Value</div><div class="step-body"><strong>Laser welded</strong> with <strong>33% diamond concentrate</strong> — most competitors only use 25%. Highest performance-to-price ratio in the market.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body"><strong>Freight paid, 30-day billing.</strong> Try them before you decide. Just one box to start.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">33%</div><div class="price-note">diamond concentrate · Laser Welded</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-r">33% vs 25% competitors</span></div></div>
+        </div>
+        <div class="divider"><div class="div-label">Diamond Blade SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">RAZOR45</div><div class="pc-name">High Yield Razor Pro 4.5"</div><div class="pc-spec">Multi-purpose concrete/masonry</div><div class="pc-price">$10.99</div></div>
+          <div class="pc"><div class="pc-sku">RAZOR12</div><div class="pc-name">High Yield Razor Pro 12"</div><div class="pc-spec">Multi-purpose</div><div class="pc-price">$73.59</div></div>
+          <div class="pc"><div class="pc-sku">RIPPER14</div><div class="pc-name">High Yield Ripper 14"</div><div class="pc-spec">General purpose concrete</div><div class="pc-price">$171.59</div></div>
+          <div class="pc"><div class="pc-sku">REDREAPER14</div><div class="pc-name">Red Reaper Concrete 14"</div><div class="pc-spec">General purpose concrete</div><div class="pc-price">$105.59</div></div>
+          <div class="pc"><div class="pc-sku">SLT1412P</div><div class="pc-name">Tiger All Purpose 14"</div><div class="pc-spec">Aggressive segments</div><div class="pc-price">$247.99</div></div>
+          <div class="pc"><div class="pc-sku">METALKING45</div><div class="pc-name">Metal King Diamond 4.5"</div><div class="pc-spec">Metal cutting — vacuum brazed</div><div class="pc-price">$34.09</div></div>
+          <div class="pc"><div class="pc-sku">CTP10</div><div class="pc-name">Premium Tile Diamond 10"</div><div class="pc-spec">Tile / porcelain / marble</div><div class="pc-price">$81.79</div></div>
+          <div class="pc"><div class="pc-sku">LANCER12</div><div class="pc-name">Lancer Asphalt 12"</div><div class="pc-spec">Asphalt & green concrete</div><div class="pc-price">$178.59</div></div>
+        </div>
+      </div>
+      <div id="saw-jigsaw" style="display:none">
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">🔀</div><div><div class="pw-title">JIGSAW BLADES</div><div class="pw-sub">Bosch T-Shank Premium · HCS & Bi-Metal · Wood · Metal · Splinter-Free</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">When you guys use the jigsaw — <strong>more wood or metal?</strong></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body"><strong>Bosch T-Shank Premium blades</strong> — high speed steel. <strong>Outlast any other jigsaw blade 2 to 1.</strong></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Bosch normally <strong>$4/blade.</strong> My price — <em>$2.99.</em> Bosch Jigsaw <strong>FREE</strong> with a box.</div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body"><strong>200 in a box — $598.</strong> Freight paid, 30-day billing.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$2.99</div><div class="price-note">per blade · 200/box = $598</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Bosch Jigsaw</span></div></div>
+        </div>
+        <div class="divider"><div class="div-label">Jigsaw Blade SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">T101D</div><div class="pc-name">4" Clean Wood — 5–6 TPI</div><div class="pc-spec">HCS · Hard/Soft woods, plywood, OSB</div><div class="pc-price">$1.99</div></div>
+          <div class="pc"><div class="pc-sku">T118AF</div><div class="pc-name">3" Clean Metal — 17–24 TPI</div><div class="pc-spec">Bi-Metal · 10–16 gauge sheet metal</div><div class="pc-price">$2.89</div></div>
+          <div class="pc"><div class="pc-sku">T127DF</div><div class="pc-name">4" Metal — 8 TPI Aluminum</div><div class="pc-spec">Bi-Metal · Fast straight cuts</div><div class="pc-price">$2.99</div></div>
+          <div class="pc"><div class="pc-sku">T101AO</div><div class="pc-name">3" Splinter-Free Wood — 20 TPI</div><div class="pc-spec">HCS · Laminates, MDF</div><div class="pc-price">$1.89</div></div>
+          <div class="pc"><div class="pc-sku">T101B</div><div class="pc-name">4" Up Stroke Wood — 10 TPI</div><div class="pc-spec">HCS · Splinter-free top surface</div><div class="pc-price">$2.49</div></div>
+          <div class="pc"><div class="pc-sku">T101BR</div><div class="pc-name">4" Down Stroke Reverse — 10 TPI</div><div class="pc-spec">HCS · Laminate, OSB, plywood</div><div class="pc-price">$2.39</div></div>
+        </div>
+      </div>
+      <div id="saw-skilsaw" style="display:none">
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">⭕</div><div><div class="pw-title">CIRCULAR / SKILSAW BLADES</div><div class="pw-sub">CMT Contractor · Bosch EDGE Brute Carbide · Spyder Tarantula · Diablo Demo Demon</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">Running the Skilsaw — <strong>7¼" or 6½"?</strong> Mostly framing and ripping?</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body">American made, carbide teeth, thin kerf. Bosch Brute Carbide — <strong>twice as strong</strong> as standard carbide. <strong>Guys LOVE them.</strong></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Contractor grade normally <strong>$17.</strong> My price — <em>$13.99 delivered.</em></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Freight paid, open bill, <strong>FREE tool</strong> with one box — 144 blades.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$13.99</div><div class="price-note">per blade · 144/box = $2,014.56</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Tool</span></div></div>
+        </div>
+        <div class="divider"><div class="div-label">Circular Blade SKUs</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">CMT61224</div><div class="pc-name">CMT Contractor 6.5" 24T</div><div class="pc-spec">General purpose</div><div class="pc-price">$10.79</div></div>
+          <div class="pc"><div class="pc-sku">CMT724</div><div class="pc-name">CMT Contractor 7.25" 24T</div><div class="pc-spec">Fast rip</div><div class="pc-price">$10.59</div></div>
+          <div class="pc"><div class="pc-sku">CMT740</div><div class="pc-name">CMT Contractor 7.25" 40T</div><div class="pc-spec">Fine cross cut</div><div class="pc-price">$13.39</div></div>
+          <div class="pc"><div class="pc-sku">DO724DEMO</div><div class="pc-name">Diablo Demo Demon 7.25" 24T</div><div class="pc-spec">Dura-Blend Carbide · Demo/nail</div><div class="pc-price">$26.29</div></div>
+          <div class="pc"><div class="pc-sku">SB1024</div><div class="pc-name">Bosch EDGE Brute 10" 24T</div><div class="pc-spec">Fast rip · 2× stronger carbide</div><div class="pc-price">$36.39</div></div>
+          <div class="pc"><div class="pc-sku">TARANTULA</div><div class="pc-name">Spyder Tarantula 7.25" 24T</div><div class="pc-spec">Framing · Rip/Cross cut</div><div class="pc-price">$12.29</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRILL BITS -->
+    <div class="screen" id="screen-drill">
+      <div class="sec-head"><h2>Drill Bits</h2><div class="sec-line"></div><div class="sec-badge">Jobber · Index Bits · Insert Bits · SDS · Hole Saws · Self-Feed</div></div>
+      <div id="drill-jobber">
+        <div class="callout"><strong>🔥 PROMO</strong><span>FREE Bosch Angle Grinder with 1 box — 6 kits/box</span></div>
+        <div class="pitch-wrap">
+          <div class="pw-head"><div class="pw-icon">🔩</div><div><div class="pw-title">PRO EDGE JOBBER BIT KITS</div><div class="pw-sub">Black & Gold · Heat-Treated · 135° Split Point · American Made · 29pc</div></div></div>
+          <div class="pitch-steps">
+            <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">I have a 29-piece drill bit index kit — <strong>1/16th to ½ inch, no skips.</strong> 135-degree split point so it <strong>won't travel on you</strong> when you start the hole.</div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body">High pressure vacuum <strong>heat treated</strong> for hardness. <strong>Nice metal index case.</strong> American Made. <strong>Black & Gold coating</strong> reduces friction, prevents rust, lasts longer.</div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Snap-On sells these at <strong>$150 a kit.</strong> I have them at only <em>$199.90 a kit delivered.</em></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Grab a box — <strong>Bosch angle grinder FREE.</strong> 6 kits in a box — <strong>$1,199.40.</strong> Freight paid, 30-day billing.</div></div>
+          </div>
+          <div class="deal-row"><div><div class="price-big">$199.90</div><div class="price-note">per kit · 6/box = $1,199.40</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Bosch Angle Grinder</span></div></div>
+        </div>
+
+        <!-- INDEX BIT KITS -->
+        <div class="divider"><div class="div-label">Index Bit Kits</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bg29pc-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">BG29PC 🔗</a></div><div class="pc-name">Pro Edge Heavy Duty Black & Gold Jobber Kit – 29pc</div><div class="pc-spec">1/16"–1/2" by 64ths · TN Warehouse</div><div class="pc-price">$191.19</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bg13pc-detail-2/" target="_blank" style="color:var(--blue);text-decoration:none;">BG13PC 🔗</a></div><div class="pc-name">Pro Edge Drill Bit Kit – 13pc</div><div class="pc-spec">1/16"–1/4" by 64ths · TN Warehouse</div><div class="pc-price">$37.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd29pc-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD29PC 🔗</a></div><div class="pc-name">Pro Edge Jobber Drill Bit Kit – 29pc</div><div class="pc-spec">1/16"–1/2" by 64ths · TN Warehouse</div><div class="pc-price">$164.09</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rb12pc14/" target="_blank" style="color:var(--blue);text-decoration:none;">RB12PC14 🔗</a></div><div class="pc-name">CMT Router Bit Set – 12pc (1/4" Shank)</div><div class="pc-spec">12 Piece set, 1/4" Shank · TN Warehouse</div><div class="pc-price">$238.50</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rb13pc12/" target="_blank" style="color:var(--blue);text-decoration:none;">RB13PC12 🔗</a></div><div class="pc-name">Drill Bit Kit – 13pc (1/2" Shank)</div><div class="pc-spec">13 Piece set, 1/2" Shank · TN Warehouse</div><div class="pc-price">$225.00</div></div>
+        </div>
+
+        <!-- INDIVIDUAL INDEX BITS -->
+        <div class="divider"><div class="div-label">Individual Index Bits — Black & Gold Heavy Duty</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd062-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD062 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 1/16"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd078-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD078 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 5/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.19</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd093-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD093 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 3/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd109-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD109 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 7/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd125-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD125 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 1/8"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.69</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd140-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD140 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 9/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd156-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD156 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 5/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$1.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd171-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD171 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 11/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$2.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd187-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD187 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 3/16"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$2.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd18de-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD18DE 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 1/8" Double-End</div><div class="pc-spec">Black & Gold · Double Ended · TN Warehouse</div><div class="pc-price">$1.19</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd203-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD203 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 13/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$2.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd218-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD218 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 7/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$2.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd234-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD234 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 15/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$2.69</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd250-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD250 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 1/4"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$3.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd265-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD265 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 17/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$3.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd281-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD281 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 9/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$4.69</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd296-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD296 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 19/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$4.99</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd30de-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD30DE 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – #30 Double-End</div><div class="pc-spec">Oxide · Double Ended · TN Warehouse</div><div class="pc-price">$1.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd312-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD312 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 5/16"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$6.09</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd328-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD328 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 21/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$6.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd343-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD343 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 11/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$7.19</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd359-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD359 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 23/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$7.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd375-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD375 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 3/8"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$9.09</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd390-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD390 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 25/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$8.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd406-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD406 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 13/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$9.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd421-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD421 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 27/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$10.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd437-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD437 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 7/16"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$10.69</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd453-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD453 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 29/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$11.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd468-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD468 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 15/32"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$12.09</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd484-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD484 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 31/64"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$12.99</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/shd500-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SHD500 🔗</a></div><div class="pc-name">Pro Edge Jobber Bit – 1/2"</div><div class="pc-spec">Black & Gold · Heavy Duty · TN Warehouse</div><div class="pc-price">$14.49</div></div>
+        </div>
+
+        <!-- INSERT BITS -->
+        <div class="divider"><div class="div-label">Insert Bits & Holders</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/1p2-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">1P2 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #1 Phillips 2"</div><div class="pc-spec">Configuration #1 Phillips · TN Warehouse</div><div class="pc-price">$0.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/1p312-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">1P312 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #1 Phillips 3-1/2"</div><div class="pc-spec">Configuration #1 Phillips · TN Warehouse</div><div class="pc-price">$1.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/1sq1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">1SQ1 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #1 Square 1"</div><div class="pc-spec">Configuration #1 Square · TN Warehouse</div><div class="pc-price">$0.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2p1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2P1 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Phillips 1"</div><div class="pc-spec">Configuration #2 Phillips · TN Warehouse</div><div class="pc-price">$0.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2p2-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2P2 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Phillips 2"</div><div class="pc-spec">Configuration #2 Phillips · TN Warehouse</div><div class="pc-price">$0.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2p234-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2P234 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Phillips 2-3/4"</div><div class="pc-spec">Configuration #2 Phillips · TN Warehouse</div><div class="pc-price">$1.29</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2p312-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2P312 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Phillips 3-1/2"</div><div class="pc-spec">Configuration #2 Phillips · TN Warehouse</div><div class="pc-price">$1.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2sq1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2SQ1 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Square 1"</div><div class="pc-spec">Configuration #2 Square · TN Warehouse</div><div class="pc-price">$0.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2sq2-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">2SQ2 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #2 Square 2"</div><div class="pc-spec">Configuration #2 Square · TN Warehouse</div><div class="pc-price">$0.99</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/3p1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">3P1 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #3 Phillips 1"</div><div class="pc-spec">Configuration #3 Phillips · TN Warehouse</div><div class="pc-price">$0.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/3p2-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">3P2 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #3 Phillips 2"</div><div class="pc-spec">Configuration #3 Phillips · TN Warehouse</div><div class="pc-price">$0.79</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/3p234-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">3P234 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #3 Phillips 2-3/4"</div><div class="pc-spec">Configuration #3 Phillips · TN Warehouse</div><div class="pc-price">$1.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/3p312-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">3P312 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #3 Phillips 3-1/2"</div><div class="pc-spec">Configuration #3 Phillips · TN Warehouse</div><div class="pc-price">$1.59</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/it2p2/" target="_blank" style="color:var(--blue);text-decoration:none;">IT2P2 🔗</a></div><div class="pc-name">Impact-Resistant Insert Bit – #2 Phillips 2"</div><div class="pc-spec">Impact Rated · TN Warehouse</div><div class="pc-price">$1.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bh2-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">BH2 🔗</a></div><div class="pc-name">Pro Edge Bit Holder – 1/4" Hex 2"</div><div class="pc-spec">1/4 × 2" Bit Holder · TN Warehouse</div><div class="pc-price">$4.89</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bh300s-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">BH300S 🔗</a></div><div class="pc-name">Pro Edge Bit Holder – 1/4" Hex 3"</div><div class="pc-spec">1/4 × 3" Bit Holder · TN Warehouse</div><div class="pc-price">$6.39</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/1p1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">1P1 🔗</a></div><div class="pc-name">Pro Edge Insert Bit – #1 Phillips 1"</div><div class="pc-spec">Close Out · TN Warehouse</div><div class="pc-price">$0.49</div></div>
+          <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/ir3p2/" target="_blank" style="color:var(--blue);text-decoration:none;">IR3P2 🔗</a></div><div class="pc-name">Impact Resistant Insert Bit – #3 Phillips 2"</div><div class="pc-spec">Impact Rated · Close Out · TN Warehouse</div><div class="pc-price">$1.29</div></div>
+        </div>
+      </div>
+      <div id="drill-sds" style="display:none">
+        <div class="divider"><div class="div-label">SDS Plus & Max Bits</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">HCFC2011</div><div class="pc-name">Bosch SDS+ Bulldog 3/16"×4"</div><div class="pc-spec">4-cutter · Carbide tip</div><div class="pc-price">$6.89</div></div>
+          <div class="pc"><div class="pc-sku">HCFC2041</div><div class="pc-name">Bosch SDS+ Bulldog 1/4"×4"</div><div class="pc-spec">4-cutter · Carbide tip</div><div class="pc-price">$6.69</div></div>
+          <div class="pc"><div class="pc-sku">PESDS589</div><div class="pc-name">Xtreme Carbide SDS+ 5/8"×9"</div><div class="pc-spec">6" usable length</div><div class="pc-price">$12.99</div></div>
+          <div class="pc"><div class="pc-sku">RSDS110</div><div class="pc-name">Irwin Rotary Hammer 1"×10"</div><div class="pc-spec">8" usable length</div><div class="pc-price">$44.99</div></div>
+          <div class="pc"><div class="pc-sku">SDS3412</div><div class="pc-name">Precision SDS+ 3/4"×12"</div><div class="pc-spec">10" usable length</div><div class="pc-price">$23.39</div></div>
+          <div class="pc"><div class="pc-sku">R332003</div><div class="pc-name">SDS Max Chisel Bit 1"×12"</div><div class="pc-spec">Demolition chisel</div><div class="pc-price">$21.90</div></div>
+        </div>
+      </div>
+      <div id="drill-holesaws" style="display:none">
+        <div class="divider"><div class="div-label">Pro Edge Hole Saws</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">SHS1</div><div class="pc-name">Pro Edge Hole Saw 1"</div><div class="pc-spec">Bi-metal · Wood & thin metal</div><div class="pc-price">$9.09</div></div>
+          <div class="pc"><div class="pc-sku">SHS2</div><div class="pc-name">Pro Edge Hole Saw 2"</div><div class="pc-spec">Bi-metal · Wood & thin metal</div><div class="pc-price">$12.29</div></div>
+          <div class="pc"><div class="pc-sku">SHS3</div><div class="pc-name">Pro Edge Hole Saw 3"</div><div class="pc-spec">Bi-metal · Wood & thin metal</div><div class="pc-price">$17.09</div></div>
+          <div class="pc"><div class="pc-sku">SHS4</div><div class="pc-name">Pro Edge Hole Saw 4"</div><div class="pc-spec">Bi-metal · Wood & thin metal</div><div class="pc-price">$25.99</div></div>
+          <div class="pc"><div class="pc-sku">SHS6</div><div class="pc-name">Pro Edge Hole Saw 6"</div><div class="pc-spec">Bi-metal · Wood & thin metal</div><div class="pc-price">$86.89</div></div>
+          <div class="pc"><div class="pc-sku">9108</div><div class="pc-name">Electricians Kit — 7 Sizes</div><div class="pc-spec">7/8"–2.5" · Pro Edge set</div><div class="pc-price">$86.49</div></div>
+          <div class="pc"><div class="pc-sku">9308</div><div class="pc-name">Plumbers Kit — 6 Sizes</div><div class="pc-spec">3/4"–2.25" · Pro Edge set</div><div class="pc-price">$99.89</div></div>
+          <div class="pc"><div class="pc-sku">9114</div><div class="pc-name">Master Maintenance Kit — 11 Sizes</div><div class="pc-spec">3/4"–3" · Pro Edge set</div><div class="pc-price">$184.49</div></div>
+        </div>
+      </div>
+      <div id="drill-selffeed" style="display:none">
+        <div class="divider"><div class="div-label">Self-Feed Bits</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">IFSB1</div><div class="pc-name">Irwin Self-Feed 1"×5"</div><div class="pc-spec">7/16" Shank · Re-sharpenable</div><div class="pc-price">$34.58</div></div>
+          <div class="pc"><div class="pc-sku">SF218</div><div class="pc-name">Irwin Self-Feed 2-1/8"×5"</div><div class="pc-spec">7/16" shank · Heavy duty</div><div class="pc-price">$60.69</div></div>
+          <div class="pc"><div class="pc-sku">RSF1</div><div class="pc-name">Irwin 1" Self-Feed Quick Change</div><div class="pc-spec">7/16" Hex impact shank</div><div class="pc-price">$28.90</div></div>
+          <div class="pc"><div class="pc-sku">RSF3</div><div class="pc-name">Irwin 3" Self-Feed Quick Change</div><div class="pc-spec">7/16" Hex · Fits 1/2"+ drills</div><div class="pc-price">$99.39</div></div>
+          <div class="pc"><div class="pc-sku">SB58</div><div class="pc-name">Bosch Daredevil Spade 5/8"×6"</div><div class="pc-spec">Full-cone threaded tip</div><div class="pc-price">$3.19</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABRASIVE WHEELS -->
+    <div class="screen" id="screen-abrasive">
+      <div class="sec-head"><h2>Abrasive Wheels</h2><div class="sec-line"></div><div class="sec-badge">Cut-Off · Grinding · Flap Discs · Chop Saw</div></div>
+      <div class="callout"><strong>🔥 PROMO</strong><span>FREE Bosch Angle Grinder with 1 box — 200 discs · $598</span></div>
+      <div class="pitch-wrap">
+        <div class="pw-head"><div class="pw-icon">🔘</div><div><div class="pw-title">4-½" CUTTING / GRINDING DISCS</div><div class="pw-sub">Continental Abrasives · EZARC · Diablo · American Made · 100% Abrasive</div></div></div>
+        <div class="pitch-steps">
+          <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">When you guys are cutting metal — you use the thin 4-½" abrasive wheels on the grinder, right?</div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body">Mine are American made — <strong>100% abrasive, no fillers.</strong> Most wheels cut fast OR last long — mine do <strong>BOTH.</strong></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Normally $4–5 each. Today only <em>$2.99.</em></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Cover shipping, 30-day billing, <strong>BRAND NEW Bosch Grinder — FREE</strong> with 1 box. <strong>200 discs = $598.</strong></div></div>
+        </div>
+        <div class="deal-row"><div><div class="price-big">$2.99</div><div class="price-note">per disc · 200/box = $598</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-gold">🎁 FREE Bosch Grinder</span></div></div>
+      </div>
+      <div class="divider"><div class="div-label">Abrasive Wheel SKUs</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">CA4120478</div><div class="pc-name">Continental Cutting Disc 4.5"</div><div class="pc-spec">.040"×7/8" · Max 13,300 RPM</div><div class="pc-price">$1.89</div></div>
+        <div class="pc"><div class="pc-sku">EZ41204578</div><div class="pc-name">EZARC Cutting Disc 4.5"</div><div class="pc-spec">.045"×7/8" · Max 13,300 RPM</div><div class="pc-price">$1.09</div></div>
+        <div class="pc"><div class="pc-sku">CA412040CR</div><div class="pc-name">Continental Ceramic Cutting 4.5"</div><div class="pc-spec">.040"×7/8" · Ceramic</div><div class="pc-price">$2.99</div></div>
+        <div class="pc"><div class="pc-sku">DBD45040125</div><div class="pc-name">Diablo Premium Metal Cut-Off 4.5"</div><div class="pc-spec">.04"×7/8" · Super thin kerf</div><div class="pc-price">$3.19</div></div>
+        <div class="pc"><div class="pc-sku">CA4121478</div><div class="pc-name">Continental Grinding Disc 4.5"</div><div class="pc-spec">1/4"×7/8" · Weld bead removal</div><div class="pc-price">$2.89</div></div>
+        <div class="pc"><div class="pc-sku">FLAP4540</div><div class="pc-name">Continental Flap Disc 40 Grit</div><div class="pc-spec">4.5"×7/8" Zirconia · Blending</div><div class="pc-price">$7.49</div></div>
+        <div class="pc"><div class="pc-sku">FLAP4560</div><div class="pc-name">Continental Flap Disc 60 Grit</div><div class="pc-spec">4.5"×7/8" Zirconia · Contouring</div><div class="pc-price">$7.49</div></div>
+        <div class="pc"><div class="pc-sku">FLAP4580</div><div class="pc-name">Continental Flap Disc 80 Grit</div><div class="pc-spec">4.5"×7/8" Zirconia · Finishing</div><div class="pc-price">$7.49</div></div>
+        <div class="pc"><div class="pc-sku">CA145321ME</div><div class="pc-name">Continental 14" Chop Saw Blade</div><div class="pc-spec">5/32"×1" · Max 5,400 RPM</div><div class="pc-price">$14.19</div></div>
+      </div>
+    </div>
+
+    <!-- SAFETY -->
+    <div class="screen" id="screen-safety">
+      <div class="sec-head"><h2>Safety Products</h2><div class="sec-line"></div><div class="sec-badge">PPE · First Aid · Hard Hats · Eyewear</div></div>
+      <div class="pitch-wrap">
+        <div class="pw-head"><div class="pw-icon">🥽</div><div><div class="pw-title">SAFETY GLASSES</div><div class="pw-sub">OSHA Approved · Wrap-Around · Rubber Grip · Custom Logo Eligible</div></div></div>
+        <div class="pitch-steps">
+          <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">Safety is one of your main concerns. I have your <strong>OSHA Approved safety glasses</strong> — you only have one set of eyes.</div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body">Look like <strong>Oakley wrap-arounds</strong> — rubber over nose and ears, won't fall off when you bend over. <em>NOT your birth control glasses.</em></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Home Depot — <strong>$15.</strong> My price — <em>$4.99 a pair, freight paid, 30-day billing.</em></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body"><strong>How many guys do you have running out there?</strong> 12 dozen in a box. <strong>Custom logo eligible!</strong></div></div>
+        </div>
+        <div class="deal-row"><div><div class="price-big">$4.99</div><div class="price-note">per pair · 144/box = $574.56</div></div><div class="tags"><span class="tag tag-g">✓ Freight Paid</span><span class="tag tag-g">✓ Net 30</span><span class="tag tag-r">🎨 Custom Logo</span></div></div>
+      </div>
+      <div class="pitch-wrap">
+        <div class="pw-head"><div class="pw-icon">🏥</div><div><div class="pw-title">METAL CASED FIRST AID KITS</div><div class="pw-sub">209 Pieces · OSHA/ANSI Approved · 25-Person · Metal Case</div></div></div>
+        <div class="pitch-steps">
+          <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">One more thing — just because of the price. Let me ask you briefly then I'll let you go. Fair enough?</div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body"><strong>SOLID, INDESTRUCTIBLE METAL CASED First Aid Kits.</strong> 209 pieces. <strong>Won't bust open in the gang box.</strong> <strong>Fits perfectly under the seat of the truck.</strong></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Z-Medical sells these for <strong>$100.</strong> My price — <em>$49.99.</em> More than half off.</div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Work with me on <strong>ONE BOX</strong> — 10 kits. <strong>$499 total.</strong></div></div>
+        </div>
+        <div class="deal-row"><div><div class="price-big">$49.99</div><div class="price-note">per kit · 10/box = $499</div></div><div class="tags"><span class="tag tag-g">✓ OSHA/ANSI</span><span class="tag tag-g">✓ 209 Pieces</span><span class="tag tag-g">✓ Metal Case</span></div></div>
+      </div>
+      <div class="divider"><div class="div-label">All Safety SKUs</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">MIRCLR</div><div class="pc-name">Radians Mirage Clear Safety Glasses</div><div class="pc-spec">ANSI Z87.1+ · 99.9% UV</div><div class="pc-price">$2.49</div></div>
+        <div class="pc"><div class="pc-sku">SEQCLR</div><div class="pc-name">Radians Sequel Clear Anti-Fog</div><div class="pc-spec">ANSI Z87.1+ · Anti-fog · Rubber nose</div><div class="pc-price">$3.59</div></div>
+        <div class="pc"><div class="pc-sku">FAK25M</div><div class="pc-name">25-Person First Aid Kit — Metal Case</div><div class="pc-spec">209 pcs · OSHA/ANSI · 10/box</div><div class="pc-price">$67.09</div></div>
+        <div class="pc"><div class="pc-sku">HARDHAT</div><div class="pc-name">Cordova Full Brim Hard Hat</div><div class="pc-spec">ANSI/ISEA Z89.1 · Made USA</div><div class="pc-price">$21.69</div></div>
+        <div class="pc"><div class="pc-sku">AC11LY</div><div class="pc-name">Safety Vest Class 2 — Zipper</div><div class="pc-spec">ANSI/ISEA 107-2010 · Hi-viz green</div><div class="pc-price">$11.99</div></div>
+        <div class="pc"><div class="pc-sku">10Dust</div><div class="pc-name">Cordova N95V Valved Respirator</div><div class="pc-spec">10/box · Exhalation valve</div><div class="pc-price">$18.29</div></div>
+        <div class="pc"><div class="pc-sku">HOTHANDS</div><div class="pc-name">HotHands Hand Warmers 2-Pack</div><div class="pc-spec">Air-activated · 10 hrs</div><div class="pc-price">$2.59</div></div>
+        <div class="pc"><div class="pc-sku">BBPKIT</div><div class="pc-name">Bloodborne Pathogen Spill Kit</div><div class="pc-spec">OSHA 29 CFR 1910.1030</div><div class="pc-price">$32.29</div></div>
+      </div>
+    </div>
+
+    <!-- POWER TOOLS -->
+    <div class="screen" id="screen-powertools">
+      <div class="sec-head"><h2>Power Tools</h2><div class="sec-line"></div><div class="sec-badge">Bosch · DeWalt · Dremel · SKILSAW</div></div>
+      <div class="info-box"><strong>Free Tool Strategy:</strong> These are the tools you give away as incentives. Know what comes with each kit (battery, bag, charger) so you can pitch it accurately on the call.</div>
+
+      <div class="divider"><div class="div-label">Bosch Drills & Drivers</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bdrillb-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">BDRILLB 🔗</a></div><div class="pc-name">Bosch 18V Brushless Compact Drill Driver – Bare Tool</div><div class="pc-spec">1/2" chuck · DDS182B · Brushless motor · Includes bit tip set, magnetic holder, belt clip · TN Warehouse</div><div class="pc-price">$150.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gsb18v-975/" target="_blank" style="color:var(--blue);text-decoration:none;">GSB18V-975 🔗</a></div><div class="pc-name">Bosch 18V Hammer Drill +4Ah Battery & Bag</div><div class="pc-spec">975 in-lbs torque · KickBack Control · 25-setting precision clutch · Brushless · TN Warehouse</div><div class="pc-price">$262.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gds18v-740/" target="_blank" style="color:var(--blue);text-decoration:none;">GDS18V-740 🔗</a></div><div class="pc-name">Bosch 18V 1/2" Impact Wrench +8Ah Battery & Bag</div><div class="pc-spec">740 ft-lbs fastening · 1,180 ft-lbs breakaway · 3 speeds · Biturbo Brushless · LED · TN Warehouse</div><div class="pc-price">$416.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gdx18v-1860/" target="_blank" style="color:var(--blue);text-decoration:none;">GDX18V-1860 🔗</a></div><div class="pc-name">Bosch 18V Impact Driver/Wrench Combo +4Ah Battery & Bag</div><div class="pc-spec">1/4" hex + 1/2" square drive · 3-speed · Auto bolt release · Bluetooth ready · TN Warehouse</div><div class="pc-price">$243.00</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Bosch Saws</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/ccs180b/" target="_blank" style="color:var(--blue);text-decoration:none;">CCS180B 🔗</a></div><div class="pc-name">Bosch 18V 6-1/2" Circular Saw – Bare Tool</div><div class="pc-spec">Full bevel range · Lightweight · CCS180B · TN Warehouse</div><div class="pc-price">$121.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gks18v-25/" target="_blank" style="color:var(--blue);text-decoration:none;">GKS18V-25 🔗</a></div><div class="pc-name">Bosch 18V 7-1/4" Circular Saw +8Ah Battery & Bag</div><div class="pc-spec">2-1/2" cut capacity · 50° bevel · Eco Mode (30% more runtime) · Biturbo Brushless · TN Warehouse</div><div class="pc-price">$429.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/crs180b-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">CRS180B 🔗</a></div><div class="pc-name">Bosch 18V Reciprocating Saw – Bare Tool</div><div class="pc-spec">1-1/8" stroke · Compact design · CRS180B · TN Warehouse</div><div class="pc-price">$121.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/jsh180b/" target="_blank" style="color:var(--blue);text-decoration:none;">JSH180B 🔗</a></div><div class="pc-name">Bosch 18V Cordless Jig Saw – Bare Tool</div><div class="pc-spec">T-shank · 45° bevel · LED + dust blower · 30% lighter than competitors · TN Warehouse</div><div class="pc-price">$168.89</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Bosch Grinders & Vacuums</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gws8-45-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">GWS8-45 🔗</a></div><div class="pc-name">Bosch 7.5A 4-1/2" Angle Grinder</div><div class="pc-spec">Includes aux handle, wheel guard, flange kit, spanner wrench, 4-1/2" abrasive wheel · TN Warehouse</div><div class="pc-price">$107.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/vac090ah-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">VAC090AH 🔗</a></div><div class="pc-name">Bosch 9-Gallon Dust Extractor – Auto Filter Clean + HEPA</div><div class="pc-spec">HEPA 99.97% · 150 CFM · Auto filter clean every 15s · OSHA Silica Table 1 compliant · TN Warehouse</div><div class="pc-price">$863.00</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">DeWalt & Dremel</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/dcs354d1/" target="_blank" style="color:var(--blue);text-decoration:none;">DCS354D1 🔗</a></div><div class="pc-name">DeWalt 20V MAX XR Oscillating Multi-Tool Kit</div><div class="pc-spec">Brushless · 2Ah battery + charger + wood/metal blades + universal adapter · TN Warehouse</div><div class="pc-price">$223.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mm35/" target="_blank" style="color:var(--blue);text-decoration:none;">MM35 🔗</a></div><div class="pc-name">Dremel Reconditioned Oscillating Tool</div><div class="pc-spec">3.5A · 3.2° oscillation angle · 10,000–21,000 OPM · Tool-less change · 7ft cord · TN Warehouse</div><div class="pc-price">$45.00</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/b8amp/" target="_blank" style="color:var(--blue);text-decoration:none;">B8AMP 🔗</a></div><div class="pc-name">Bosch PROFACTOR 8.0Ah Battery</div><div class="pc-spec">21700 cell tech · Cool Pack 2.0 · 2.14 lbs · 100% more runtime vs 4Ah · Close Out · TN Warehouse</div><div class="pc-price">$171.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/cs10-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">CS10 🔗</a></div><div class="pc-name">Bosch 7-1/4" Circular Saw – 15A with 24T Blade & Bag</div><div class="pc-spec">15A · 5,600 RPM · 24-tooth carbide blade · Includes carrying bag · Close Out · TN Warehouse</div><div class="pc-price">$181.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/spt62mtc-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SPT62MTC 🔗</a></div><div class="pc-name">SKILSAW 12" 60-Tooth Blade</div><div class="pc-spec">60 teeth · Precision cuts · Wood, plywood, composites · Close Out · TN Warehouse</div><div class="pc-price">$579.00</div></div>
+      </div>
+    </div>
+
+    <!-- PROTECTIVE CLOTHING -->
+    <div class="screen" id="screen-protective">
+      <div class="sec-head"><h2>Protective Clothing</h2><div class="sec-line"></div><div class="sec-badge">Hard Hats · Safety Vests · Coveralls · Rain Suits · Cooling · Jackets</div></div>
+
+      <div class="divider"><div class="div-label">Hard Hats</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hardhat-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">HARDHAT 🔗</a></div><div class="pc-name">Cordova Full Brim Hard Hat</div><div class="pc-spec">HDPE · 6-point nylon ratchet · ANSI/ISEA Z89.1-2009 Class E & G · Made in USA · TN Warehouse</div><div class="pc-price">$21.69</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hardhatfb-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">HARDHATFB 🔗</a></div><div class="pc-name">Full Brim Hard Hat – Impact Absorbing Ridges</div><div class="pc-spec">Lightweight polyethylene · 6-point ratchet · Impact-absorbing ridges · ANSI compliant · TN Warehouse</div><div class="pc-price">$30.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hh4pt/" target="_blank" style="color:var(--blue);text-decoration:none;">HH4PT 🔗</a></div><div class="pc-name">Radians Cap Style Hard Hat – 4-Point Pinlock</div><div class="pc-spec">HDPE · 4-point pinlock · Pillowed brow pad · ANSI Z89.1 Type 1 Class G & E · Made in USA · White · TN Warehouse</div><div class="pc-price">$21.39</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hhfb-color-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">HHFB-COLOR 🔗</a></div><div class="pc-name">Full Brim Hard Hat – Red, 4-Point Suspension</div><div class="pc-spec">4-point suspension · Ratchet adjustment · ANSI Z89.1-2014 Type 1 Class G & E · 12/case · Red · TN Warehouse</div><div class="pc-price">$26.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hhfb4pt/" target="_blank" style="color:var(--blue);text-decoration:none;">HHFB4PT 🔗</a></div><div class="pc-name">Radians Full Brim Hard Hat – 4-Point Pinlock</div><div class="pc-spec">HDPE · 4-point pinlock · Pillowed brow pad · Venting · ANSI Z89.1 Type 1 Class G & E · Made in USA · White · TN Warehouse</div><div class="pc-price">$31.49</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Safety Vests</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/ac11ly-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">AC11LY 🔗</a></div><div class="pc-name">Safety Vest Class 2 with Zipper – Hi-Viz Green</div><div class="pc-spec">2" silver reflective tape · 100% polyester · ANSI/ISEA 107-2010 · Sizes SM–5X · TN Warehouse</div><div class="pc-price">$11.99</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Coveralls & Rain Suits</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mpshl/" target="_blank" style="color:var(--blue);text-decoration:none;">MPSHL 🔗</a></div><div class="pc-name">Microporous Disposable Coveralls</div><div class="pc-spec">Zipper + hood · Elastic wrists/ankles/waist · Particulate & liquid barrier · Food-safe · Sizes L, XL, 2XL, 3XL · TN Warehouse</div><div class="pc-price">$6.29</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rainsuit-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RAINSUIT 🔗</a></div><div class="pc-name">STORMFRONT 3-Piece Rain Suit – Snag Resistant</div><div class="pc-spec">PVC-coated polyester · 0.35mm · Yellow · Bib pants with suspenders · Double-stitched seams · Sizes L–4XL · TN Warehouse</div><div class="pc-price">$21.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/68300100-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">68300100 🔗</a></div><div class="pc-name">Polypropylene Shoe Covers – PVC Non-Skid Soles</div><div class="pc-spec">Liquid-resistant · Sewn seams · Elastic ankle · Industrial grade · Sizes L, XL · TN Warehouse</div><div class="pc-price">$29.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/ibsb-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">IBSB 🔗</a></div><div class="pc-name">Insulated Bib Overalls</div><div class="pc-spec">Smooth glide adjustable clips · Sizes M–XL · TN Warehouse</div><div class="pc-price">$15.90</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Jackets</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/c3scorcher-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">C3 🔗</a></div><div class="pc-name">Radians Bomber Jacket</div><div class="pc-spec">Weather-resistant · Sizes S–3XL · Cold weather protection · TN Warehouse</div><div class="pc-price">$71.69</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/responder/" target="_blank" style="color:var(--blue);text-decoration:none;">RESPONDER 🔗</a></div><div class="pc-name">Radians 9460 Responder Bomber Jacket</div><div class="pc-spec">Public safety professionals · Weather-resistant · Sizes L–3XL · TN Warehouse</div><div class="pc-price">$81.99</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Cooling & Sun Protection</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rcs50/" target="_blank" style="color:var(--blue);text-decoration:none;">RCS50 🔗</a></div><div class="pc-name">Radians Arctic Radwear Cooling Wrap – Blue</div><div class="pc-spec">26" × 8.25" · Cooling fabric · Neck & shoulders · Pull-through slot · TN Warehouse</div><div class="pc-price">$6.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rcs51/" target="_blank" style="color:var(--blue);text-decoration:none;">RCS51 🔗</a></div><div class="pc-name">Radians Arctic Radwear Cooling Wrap – Hi-Viz</div><div class="pc-spec">26" × 8.25" · Hi-viz color · Cooling fabric · Enhanced visibility · TN Warehouse</div><div class="pc-price">$6.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rcs110-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RCS110 🔗</a></div><div class="pc-name">Radians Hi-Viz Arctic Skull Headband</div><div class="pc-spec">Stretch-fit · Moisture-wicking · Breathable · Improved blood circulation · Hi-viz · TN Warehouse</div><div class="pc-price">$7.79</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/nsg-univ/" target="_blank" style="color:var(--blue);text-decoration:none;">NSG-UNIV 🔗</a></div><div class="pc-name">Radians Hi-Vis Neck Shade – Yellow (Universal)</div><div class="pc-spec">Self-extinguishing 100% polyester mesh · ASTM D6413 FR · Fits cap & full brim hats · TN Warehouse</div><div class="pc-price">$10.09</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/nsg-univ/" target="_blank" style="color:var(--blue);text-decoration:none;">NS0-UNIV 🔗</a></div><div class="pc-name">Radians Hi-Vis Neck Shade – Orange (Universal)</div><div class="pc-spec">Self-extinguishing 100% polyester mesh · ASTM D6413 FR · Fits cap & full brim hats · TN Warehouse</div><div class="pc-price">$10.09</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rhhs-01g/" target="_blank" style="color:var(--blue);text-decoration:none;">RHHS-01G 🔗</a></div><div class="pc-name">Radians Collapsible Hard Hat Shade</div><div class="pc-spec">Fits most hard hats · Collapsible with storage pouch · Hi-viz fabric · Face & neck sun protection · TN Warehouse</div><div class="pc-price">$20.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hothands-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">HOTHANDS 🔗</a></div><div class="pc-name">HotHands Hand Warmers – 2 Pack</div><div class="pc-spec">Air-activated · 10 hrs heat · 30% warmer than leading brands · TN Warehouse</div><div class="pc-price">$2.59</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">SV59Z-3LOGO</div><div class="pc-name">Surveyors Vest w/ Logo – Class 3</div><div class="pc-spec">ANSI/ISEA 107-2020 Class 3 · Custom logo · Sizes S–XXL · Drop Ship · Close Out</div><div class="pc-price">$85.39</div></div>
+        <div class="pc"><div class="pc-sku">SV65-2ZGM</div><div class="pc-name">Heavy Duty Surveyor Black Vest w/ Logo – 3 Color</div><div class="pc-spec">Heavy duty polyester · Custom 3-color logo · $90 logo setup fee · Drop Ship · Close Out</div><div class="pc-price">$76.79</div></div>
+        <div class="pc"><div class="pc-sku">SMPT100</div><div class="pc-name">Cordova Cold Snap™ Cooling Face Cover – Blue</div><div class="pc-spec">19.75"H × 9.75"W · UPF 50+ · Multi-wear styles · Moisture-wicking · Close Out · TN Warehouse</div><div class="pc-price">$0.00</div></div>
+        <div class="pc"><div class="pc-sku">SMPT300</div><div class="pc-name">Cordova Cold Snap™ Cooling Face Cover – Orange</div><div class="pc-spec">19.75"H × 9.75"W · UPF 50+ · Multi-wear styles · Hi-viz orange · Close Out · TN Warehouse</div><div class="pc-price">$0.00</div></div>
+      </div>
+    </div>
+
+    <!-- MARKING -->
+    <div class="screen" id="screen-marking">
+      <div class="sec-head"><h2>Marking</h2><div class="sec-line"></div><div class="sec-badge">Caution Tape · Underground Tape · Sharpie Markers</div></div>
+
+      <div class="divider"><div class="div-label">Safety & Caution Tape</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/cautiony-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">CAUTIONY 🔗</a></div><div class="pc-name">Caution Tape – Yellow & Black</div><div class="pc-spec">3" × 1000' · 1.5 mil · High-visibility · Construction & hazard marking · TN Warehouse</div><div class="pc-price">$13.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/dangerr-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">DANGERR 🔗</a></div><div class="pc-name">Danger Tape – Red & Black</div><div class="pc-spec">3" × 1000' · 1.5 mil · High-visibility · Hazardous area marking · TN Warehouse</div><div class="pc-price">$13.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/red61000nd-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RED61000ND 🔗</a></div><div class="pc-name">Non-Detectable Underground Tape – "Electric Line Buried Below"</div><div class="pc-spec">Red · 6" × 1000' · Underground electric line marker · TN Warehouse</div><div class="pc-price">$46.90</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Sharpie Permanent Markers</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/sh-30102-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SH-30102 🔗</a></div><div class="pc-name">Sharpie Permanent Marker – Red Fine Point</div><div class="pc-spec">Fine point · Works on most hard-to-mark surfaces · TN Warehouse</div><div class="pc-price">$1.39</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/sh-32722-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SH-32722 🔗</a></div><div class="pc-name">Sharpie Retractable Marker – Red Fine Point</div><div class="pc-spec">Retractable · Fine point · No cap needed · TN Warehouse</div><div class="pc-price">$2.69</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/sh-39108-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SH-39108 🔗</a></div><div class="pc-name">Sharpie Permanent Marker – Silver Metallic Fine Point</div><div class="pc-spec">Silver metallic · Fine point · Works on dark surfaces · TN Warehouse</div><div class="pc-price">$1.79</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/sh-35113-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SH-35113 🔗</a></div><div class="pc-name">Sharpie Fine Point Marker Set – Black, Blue, Green, Red</div><div class="pc-spec">4-color set · Fine point · Quick-drying permanent ink · TN Warehouse</div><div class="pc-price">$6.89</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/red61000d-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RED61000D 🔗</a></div><div class="pc-name">Detectable Underground Tape – "Electric Line Buried Below"</div><div class="pc-spec">Red · 6" × 1000' · Detectable · Electric line marker · Close Out · TN Warehouse</div><div class="pc-price">$117.29</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/sh-34802-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SH-34802 🔗</a></div><div class="pc-name">Sharpie Pro Chisel Tip Marker – Red</div><div class="pc-spec">Chisel tip · 50% longer life · Anti-roll · Non-slip grip · For abrasive surfaces · Close Out · TN Warehouse</div><div class="pc-price">$2.99</div></div>
+      </div>
+    </div>
+
+    <!-- GLOVES -->
+    <div class="screen" id="screen-gloves">
+      <div class="sec-head"><h2>Gloves</h2><div class="sec-line"></div><div class="sec-badge">Coated Palm · Disposable · Cotton · Chemical · Work Gloves</div></div>
+
+      <div class="divider"><div class="div-label">Coated Palm — Cut Resistant</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/1111/" target="_blank" style="color:var(--blue);text-decoration:none;">1111 🔗</a></div><div class="pc-name">Cut Resistant Work Gloves – A2 13 Gauge</div><div class="pc-spec">HPPE shell · PU coated · ANSI A2 · Abrasion 4 · Puncture 3 · Sizes M, L, XL · TN Warehouse</div><div class="pc-price">$5.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/2300g/" target="_blank" style="color:var(--blue);text-decoration:none;">2300 🔗</a></div><div class="pc-name">X-Stress Cut Resistant Gloves – 13 Gauge</div><div class="pc-spec">Gray polyester shell · PU palm · ANSI/ISEA 105 · Abrasion 3 · Puncture 2 · Size L · TN Warehouse</div><div class="pc-price">$1.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/3740/" target="_blank" style="color:var(--blue);text-decoration:none;">3740 🔗</a></div><div class="pc-name">Cordova MONARCH™ High-Performance Gloves</div><div class="pc-spec">ANSI A5 · 2627g cut resistance · CE/EN 388: 2531 · CE Cut Level 5 · TN Warehouse</div><div class="pc-price">$15.29</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/6898/" target="_blank" style="color:var(--blue);text-decoration:none;">6898 🔗</a></div><div class="pc-name">Cordova 13-Gauge Polyester Shell Gloves</div><div class="pc-spec">Gray PU palm coating · Sizes LG, XL, XXL · TN Warehouse</div><div class="pc-price">$1.69</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg13/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG13 🔗</a></div><div class="pc-name">Radians Foam Dipped Nitrile Gloves</div><div class="pc-spec">15-gauge nylon/spandex shell · Foam nitrile palm · ANSI Abrasion Level 6 · Sizes M, L, XL · TN Warehouse</div><div class="pc-price">$7.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg16-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG16 🔗</a></div><div class="pc-name">Radians Lightweight Crinkle Latex Palm Gloves</div><div class="pc-spec">10-gauge polyester shell · Crinkle latex palm · EN388 2242 · Sizes S, M, L, XL · TN Warehouse</div><div class="pc-price">$3.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg22-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG22 🔗</a></div><div class="pc-name">Radians Hi-Vis Work Gloves</div><div class="pc-spec">13-gauge polyester shell · PU palm · ASTM Abrasion Level 2 · Sizes S, M, XL, 2XL · ⚠️ L not in stock · TN Warehouse</div><div class="pc-price">$2.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg27/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG27 🔗</a></div><div class="pc-name">Radians Cold Weather Gripper Gloves – A3</div><div class="pc-spec">7-gauge hi-vis shell · Latex crinkle · Acrylic/polyester liner · ANSI Cut A3 · Sizes S, M, L, XL, XXL · TN Warehouse</div><div class="pc-price">$8.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg530-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG530 🔗</a></div><div class="pc-name">Radians Axis Cut Resistant Gloves – Level A2</div><div class="pc-spec">13-gauge HPPE shell · PU palm · ANSI A2 · EN388 4343 · Sizes M, L, XL · TN Warehouse</div><div class="pc-price">$9.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg557-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG557 🔗</a></div><div class="pc-name">Radians Axis Hi-Vis Cut Resistant Gloves – A3</div><div class="pc-spec">13-gauge orange knitted shell · Nylon/fiberglass · ANSI A3 · Sizes M, L, XL, XXL · TN Warehouse</div><div class="pc-price">$9.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rwg558-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RWG558 🔗</a></div><div class="pc-name">Radians Axis Hi-Vis Cut Resistant Gloves – A5</div><div class="pc-spec">13-gauge HPPE/fiberglass/stainless steel · Hi-viz green · ANSI A5 · EN388 4542 · Sizes M, L, XL · TN Warehouse</div><div class="pc-price">$13.09</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Disposable Nitrile Gloves — Cordova Nitri-Cor® Eclipse</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4083-m/" target="_blank" style="color:var(--blue);text-decoration:none;">4083-M 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – Medium</div><div class="pc-spec">4-mil · Black · Powder-free · Textured · 10" length · 100/box · Food-contact compliant · TN Warehouse</div><div class="pc-price">$15.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4083-l/" target="_blank" style="color:var(--blue);text-decoration:none;">4083-L 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – Large</div><div class="pc-spec">4-mil · Black · Powder-free · Textured · 10" length · 100/box · Food-contact compliant · TN Warehouse</div><div class="pc-price">$15.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4083-xl/" target="_blank" style="color:var(--blue);text-decoration:none;">4083-XL 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – XL</div><div class="pc-spec">4-mil · Black · Powder-free · Textured · 10" length · 100/box · Food-contact compliant · TN Warehouse</div><div class="pc-price">$15.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4095-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">4095-M 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – Medium (Heavy)</div><div class="pc-spec">Industrial grade · Powder-free · Textured · 100/box · FDA accepted · TN Warehouse</div><div class="pc-price">$30.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4097-l/" target="_blank" style="color:var(--blue);text-decoration:none;">4097-L 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – Large (8-mil)</div><div class="pc-spec">8-mil · Blue · Powder-free · Textured · Beaded cuff · 9.6" length · 50/box · TN Warehouse</div><div class="pc-price">$14.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/4097-xl/" target="_blank" style="color:var(--blue);text-decoration:none;">4097-XL 🔗</a></div><div class="pc-name">Cordova Nitri-Cor® Eclipse Nitrile – XL (8-mil)</div><div class="pc-spec">8-mil · Blue · Powder-free · Textured · Beaded cuff · 9.6" length · 50/box · TN Warehouse</div><div class="pc-price">$14.89</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Cotton & Jersey Gloves</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/brnj-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">BRNJ 🔗</a></div><div class="pc-name">Cordova Brown Jersey Gloves – 10 oz.</div><div class="pc-spec">10 oz brown jersey cotton · Knit wrist · Sold by dozen · One size fits most · TN Warehouse</div><div class="pc-price">$16.69</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/gdot-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">GDOT 🔗</a></div><div class="pc-name">Cordova Brown Jersey PVC Dot Gloves – 10 oz.</div><div class="pc-spec">Cotton/poly blend · Two-sided PVC dots · Reversible · Washable · Sold by dozen · TN Warehouse</div><div class="pc-price">$12.95</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/wcot-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">WCOT 🔗</a></div><div class="pc-name">Cordova Cotton Canvas Work Gloves</div><div class="pc-spec">100% cotton · Natural canvas · Knit wrist · Unlined · Sold by dozen · TN Warehouse</div><div class="pc-price">$8.75</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Chemical Protection Gloves</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/pvcglv-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">PVCGLV 🔗</a></div><div class="pc-name">Cordova PVC Gloves – 14" Length</div><div class="pc-spec">100% PVC · Interlock lined · 14" length · Heavy-duty chemical protection · TN Warehouse</div><div class="pc-price">$6.19</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Leather & Work Gloves</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/8201-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">8201 🔗</a></div><div class="pc-name">Cordova Grain Cowhide Driver Gloves – Unlined</div><div class="pc-spec">Top-grain cowhide leather · Unlined · Driver style · Heavy-duty · TN Warehouse</div><div class="pc-price">$9.21</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/8212-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">8212 🔗</a></div><div class="pc-name">Cordova Leather Work Gloves</div><div class="pc-spec">Top-grain cowhide · Unlined · Sizes M, L, XL, XXL · TN Warehouse</div><div class="pc-price">$8.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/capalm-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">CAPALM 🔗</a></div><div class="pc-name">Radians Capalm Shoulder Leather Palm Work Gloves</div><div class="pc-spec">Shoulder leather palm/fingertips/knuckles · Canvas back · Gunn cut · 2.5" rubberized cuff · Sizes L, XL · TN Warehouse</div><div class="pc-price">$5.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/dpg218/" target="_blank" style="color:var(--blue);text-decoration:none;">DPG218 🔗</a></div><div class="pc-name">DEWALT RapidFit™ Slip-On Work Gloves</div><div class="pc-spec">Reinforced index/thumb/palm · Foam padded knuckle guard · Sizes L, XL · TN Warehouse</div><div class="pc-price">$25.79</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">RWG14</div><div class="pc-name">Radians Lightweight PU Palm Coated Gloves</div><div class="pc-spec">13-gauge gray polyester shell · PU palm · Size M only · Close Out</div><div class="pc-price">$1.99</div></div>
+        <div class="pc"><div class="pc-sku">4522</div><div class="pc-name">Cordova Green 22-mil Nitrile Gloves – 18"</div><div class="pc-spec">22-mil · 18" length · Pebble grip · Unlined · Sizes M, L, XL, XXL · Dropship · Close Out</div><div class="pc-price">$22.69</div></div>
+        <div class="pc"><div class="pc-sku">6601</div><div class="pc-name">Radians Bellingham Blue Triple Dipped Chemical Glove</div><div class="pc-spec">Nitrile/PVC/Rubber · 12" · Textured grip · Sizes M, L, XL · Dropship · Close Out</div><div class="pc-price">$14.19</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/dpg217-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">DPG217 🔗</a></div><div class="pc-name">DEWALT Secure Fit Work Glove – XL Only</div><div class="pc-spec">Rubberized finger & palm overlays · Reinforced fingers · X-Large only · Close Out · TN Warehouse</div><div class="pc-price">$20.51</div></div>
+      </div>
+    </div>
+
+    <!-- EAR PROTECTION -->
+    <div class="screen" id="screen-earprotection">
+      <div class="sec-head"><h2>Ear Protection</h2><div class="sec-line"></div><div class="sec-badge">Radians Resistor™ 32 · NRR 32dB · Corded & Uncorded</div></div>
+      <div class="info-box"><strong>Sell point:</strong> NRR 32dB — highest noise reduction rating in disposable foam earplugs. ANSI S3.19-1974 compliant. Soft slow-recovery foam for all-day comfort. Perfect add-on for any construction or industrial account.</div>
+      <div class="divider"><div class="div-label">Ear Protection SKUs</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/iearplug-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">IEARPLUG 🔗</a></div>
+          <div class="pc-name">Radians Resistor™ 32 Ear Plugs – Without Cord</div>
+          <div class="pc-spec">Box of 200 · NRR 32dB · Tapered shape · Bright orange · Individually polybagged · ANSI S3.19-1974 · TN Warehouse</div>
+          <div class="pc-price">$38.89 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 10-box: $486.13</span></div>
+        </div>
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/plug-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">PLUG 🔗</a></div>
+          <div class="pc-name">Radians Resistor™ 32 Ear Plugs – With Cord</div>
+          <div class="pc-spec">Box of 100 · NRR 32dB · Corded for retention · Bright orange · Individually polybagged · ANSI S3.19-1974 · TN Warehouse</div>
+          <div class="pc-price">$44.09 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 10-box: $551.13</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIRST AID KITS -->
+    <div class="screen" id="screen-firstaid">
+      <div class="sec-head"><h2>First Aid Kits</h2><div class="sec-line"></div><div class="sec-badge">OSHA/ANSI Compliant · Metal & Plastic Cases · Spill Kits</div></div>
+      <div class="pitch-wrap">
+        <div class="pw-head"><div class="pw-icon">🏥</div><div><div class="pw-title">METAL CASED FIRST AID KITS</div><div class="pw-sub">209 Pieces · OSHA/ANSI Approved · 25-Person · HD Powder Coated Metal Case</div></div></div>
+        <div class="pitch-steps">
+          <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">One more thing — just because of the price. Let me ask you briefly then I'll let you go. Fair enough?</div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-label">The Value</div><div class="step-body"><strong>SOLID, INDESTRUCTIBLE METAL CASED First Aid Kits.</strong> 209 pieces — everything you need. <strong>Won't bust open in the gang box</strong> like plastic. <strong>Fits perfectly under the seat of the truck.</strong></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-label">The Price</div><div class="step-body">Z-Medical sells these for <strong>$100.</strong> My price — <em>$49.99.</em> More than half off.</div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-label">The Deal</div><div class="step-body">Work with me on <strong>ONE BOX</strong> — 6 kits. <strong>$503.18 total.</strong> Freight paid, 30-day billing.</div></div>
+        </div>
+        <div class="deal-row"><div><div class="price-big">$67.09</div><div class="price-note">per kit · 6/box = $503.18 · 144/box = $12,076.20</div></div><div class="tags"><span class="tag tag-g">✓ OSHA/ANSI</span><span class="tag tag-g">✓ 209 Pieces</span><span class="tag tag-g">✓ Metal Case</span><span class="tag tag-g">✓ Freight Paid</span></div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">All First Aid Kit SKUs</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/fak25m/" target="_blank" style="color:var(--blue);text-decoration:none;">FAK25M 🔗</a></div>
+          <div class="pc-name">Rapid Care First Aid Kit – 25 Person (Metal Case)</div>
+          <div class="pc-spec">209 components · 11"×7"×2-3/4" · HD Powder Coated Metal Case · OSHA/ANSI · TN Warehouse</div>
+          <div class="pc-price">$67.09 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 6-kit box: $503.18</span></div>
+        </div>
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/fak25p-2/" target="_blank" style="color:var(--blue);text-decoration:none;">FAK25P 🔗</a></div>
+          <div class="pc-name">Rapid Care First Aid Kit – 25 Person (Plastic Case)</div>
+          <div class="pc-spec">205 components · 11"×7"×2-3/4" · Weather-resistant PVC case · OSHA/ANSI · TN Warehouse</div>
+          <div class="pc-price">$53.39 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 6-kit box: $400.43</span></div>
+        </div>
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/bbpkit/" target="_blank" style="color:var(--blue);text-decoration:none;">BBPKIT 🔗</a></div>
+          <div class="pc-name">Universal Bloodborne Pathogen & Bodily Fluid Spill Kit</div>
+          <div class="pc-spec">Gloves · mask · apron · solidifier · disinfectant wipes · biohazard bag · OSHA 29 CFR 1910.1030 · Wall-mountable · TN Warehouse</div>
+          <div class="pc-price">$32.29 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 6-kit box: $242.18</span></div>
+        </div>
+        <div class="pc">
+          <div class="pc-sku"><a href="https://callfortools.com/product/bbpkitp/" target="_blank" style="color:var(--blue);text-decoration:none;">BBPKITP 🔗</a></div>
+          <div class="pc-name">Premium Bloodborne Pathogen & Bodily Fluid Spill Kit</div>
+          <div class="pc-spec">10"×8"×3-1/2" · Wall-mountable · OSHA 29 CFR 1910.1030 · Blood, vomit, urine, feces spills · TN Warehouse</div>
+          <div class="pc-price">$40.29 <span style="font-size:12px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400;">/ 6-kit box: $302.18</span></div>
+        </div>
+      </div>
+
+      <div class="divider"><div class="div-label">What's Inside — FAK25M (209 Pieces)</div><div class="div-line"></div></div>
+      <div style="background:var(--gray);border:1px solid var(--border);padding:22px 26px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 24px;font-size:13px;color:var(--text);line-height:1.6;">
+        <div>• 30 Adhesive Bandages 1"×3"</div>
+        <div>• 30 Fabric Adhesive Bandages 1"×3"</div>
+        <div>• 20 Fabric Adhesive Bandages 3/8"×1-3/4"</div>
+        <div>• 3 Fabric Knuckle Bandages</div>
+        <div>• 3 Fabric Fingertip Bandages</div>
+        <div>• 3 Butterfly Closures</div>
+        <div>• 2 Trauma Pads 5"×9"</div>
+        <div>• 8 Gauze Pads</div>
+        <div>• 3 Gauze Rolls</div>
+        <div>• 1 Burn Dressing 4"×4"</div>
+        <div>• 10 Burn Gel packets</div>
+        <div>• 1 Instant Cold Pack</div>
+        <div>• 10 Antibiotic Ointment packets</div>
+        <div>• 10 Alcohol Pads</div>
+        <div>• 20 Antiseptic Towelettes</div>
+        <div>• 10 Hand Sanitizer packets</div>
+        <div>• 20 Cotton Tip Applicators</div>
+        <div>• 5 Sting Relief Pads</div>
+        <div>• 4 Examination Gloves (2 pair)</div>
+        <div>• 1 CPR Barrier</div>
+        <div>• 1 Eye Wash (1 oz)</div>
+        <div>• 2 Eye Pads</div>
+        <div>• 1 Tweezers</div>
+        <div>• 1 Scissors</div>
+        <div>• 2 Splinter Removers</div>
+        <div>• 2 Flexible Finger Splints</div>
+        <div>• 1 Triangular Bandage</div>
+        <div>• 2 Safety Pins</div>
+        <div>• 1 Tape Roll</div>
+        <div>• 1 First Aid Guide</div>
+      </div>
+    </div>
+
+    <!-- KNIVES ETC -->
+    <div class="screen" id="screen-knives">
+      <div class="sec-head"><h2>Knives Etc.</h2><div class="sec-line"></div><div class="sec-badge">Folding · Fixed Blade · Spring Assisted · EDC · Axes</div></div>
+      <div class="info-box"><strong>Packaging:</strong> All knives available in quantities of 5, 25, 100, 500, and 2,500 · All TN Warehouse</div>
+
+      <div class="divider"><div class="div-label">Active Products</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/knife/" target="_blank" style="color:var(--blue);text-decoration:none;">KNIFE 🔗</a></div><div class="pc-name">Utility Knife – Ergonomic Grip</div><div class="pc-spec">Includes blade · Heavy duty construction · Improved grip</div><div class="pc-price">$7.19</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a103c-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A103C 🔗</a></div><div class="pc-name">Master USA Spring-Assisted Knife – 8.25" Overall</div><div class="pc-spec">3.5" 3CR13 blade · 4.75" ABS handle · Flag art · Pocket clip</div><div class="pc-price">$17.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a121c/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A121C 🔗</a></div><div class="pc-name">MTech Folding Knife – 8" Overall</div><div class="pc-spec">3.5" 3CR13 black blade · Thin Blue Line design · Spring assisted · Liner lock · Pocket clip</div><div class="pc-price">$13.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/yc-305-detail-2/" target="_blank" style="color:var(--blue);text-decoration:none;">YC-305 🔗</a></div><div class="pc-name">Martial Arts Training Bottle Opener</div><div class="pc-spec">3.5" stainless steel blade · 2.5mm thick · Black aluminum handle · Includes bottle opener</div><div class="pc-price">$13.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a010dg/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A010DG 🔗</a></div><div class="pc-name">Master Spring Assisted – 7.75" Overall</div><div class="pc-spec">3.25" black half-serrated blade · Digital camo handle · Seat belt cutter · Glass breaker · Pocket clip</div><div class="pc-price">$12.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a104af-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A104AF 🔗</a></div><div class="pc-name">Master USA Spring Assisted – 7.75" Overall</div><div class="pc-spec">3.25" 3CR13 blade · ABS handle w/ embossed flag · Pocket clip</div><div class="pc-price">$12.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a121e-2/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A121E 🔗</a></div><div class="pc-name">Master Folding Knife – 8" Overall</div><div class="pc-spec">3.5" 3CR13 black blade · Don't Tread on Me design · Spring assisted · Liner lock · Pocket clip</div><div class="pc-price">$17.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a125d/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A125D 🔗</a></div><div class="pc-name">Master Folding Knife – 8.75" Overall</div><div class="pc-spec">3.75" 3CR13 black blade · Don't Tread on Me · Spring assisted · Rope cutter · Pocket clip</div><div class="pc-price">$14.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-a126bl/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-A126BL 🔗</a></div><div class="pc-name">Master Folding Knife – 8" Overall</div><div class="pc-spec">3.5" 3CR13 black & satin blade · Patriotic skull design · Spring assisted · Liner lock · Pocket clip</div><div class="pc-price">$14.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/tf-434t/" target="_blank" style="color:var(--blue);text-decoration:none;">TF-434T 🔗</a></div><div class="pc-name">Tac-Force Spring Assisted – 4.5" Closed</div><div class="pc-spec">3.25" black tanto blade · 3mm thick · Gray aluminum handle · Pocket clip</div><div class="pc-price">$15.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/tf-438bp/" target="_blank" style="color:var(--blue);text-decoration:none;">TF-438BP 🔗</a></div><div class="pc-name">Tac-Force Spring Assisted – 4" Closed</div><div class="pc-spec">3" black spear point · 2.85mm · Black simulated mother of pearl handle · Pocket clip</div><div class="pc-price">$15.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/tf-438wb/" target="_blank" style="color:var(--blue);text-decoration:none;">TF-438WB 🔗</a></div><div class="pc-name">Tac-Force Spring Assisted – 4" Closed</div><div class="pc-spec">3" black spear point · 2.85mm · Brown pakkawood handle · Pocket clip</div><div class="pc-price">$16.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/tf-457pu/" target="_blank" style="color:var(--blue);text-decoration:none;">TF-457PU 🔗</a></div><div class="pc-name">Tac-Force Spring Assisted – 7.5" Overall</div><div class="pc-spec">3" 3CR13 fine edge spear point · Purple aluminum handle · Liner lock · Pocket clip</div><div class="pc-price">$12.00</div></div>
+      </div>
+
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/er-439w/" target="_blank" style="color:var(--blue);text-decoration:none;">ER-439W 🔗</a></div><div class="pc-name">Elk Ridge Kitchenware Folding Knife – 4" Closed</div><div class="pc-spec">3.25" satin blade · Fork, bottle opener & spoon · Wood handle · Disassembles into pocket knife</div><div class="pc-price">$24.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mt-20-12/" target="_blank" style="color:var(--blue);text-decoration:none;">MT-20-12 🔗</a></div><div class="pc-name">MTech USA Fixed Blade – 10" Overall</div><div class="pc-spec">5.5" black blade · 3mm · Full tang nylon fiber handle · Includes nylon sheath</div><div class="pc-price">$25.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mt-20-57gn/" target="_blank" style="color:var(--blue);text-decoration:none;">MT-20-57GN 🔗</a></div><div class="pc-name">MTech USA Fixed Blade – 12.5" Overall</div><div class="pc-spec">7" black saw-back blade · 3.5mm · Army green rubber handle w/ lanyard · 1680D nylon sheath</div><div class="pc-price">$21.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mt-676tb/" target="_blank" style="color:var(--blue);text-decoration:none;">MT-676TB 🔗</a></div><div class="pc-name">MTech Fixed Blade Tanto – 12" Overall</div><div class="pc-spec">6" black tanto blade · Nylon fiber handle · Includes nylon sheath</div><div class="pc-price">$26.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mt-a1200bk/" target="_blank" style="color:var(--blue);text-decoration:none;">MT-A1200BK 🔗</a></div><div class="pc-name">MTech 3CR13 Fine Edge Knife – 8" Overall</div><div class="pc-spec">3.5" Persian satin blade · Black aluminum handle · Liner lock · Pocket clip</div><div class="pc-price">$15.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mt-axe8g/" target="_blank" style="color:var(--blue);text-decoration:none;">MT-AXE8G 🔗</a></div><div class="pc-name">MTech USA Axe – 15" Overall</div><div class="pc-spec">3.5" black blade · 5mm thick · Green cord-wrapped handle · Includes nylon sheath</div><div class="pc-price">$34.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/mu-20-04a-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">MU-20-04A 🔗</a></div><div class="pc-name">Master USA Fixed Blade – 12.5" Overall</div><div class="pc-spec">7.5" 3CR13 weed camo blade · Rubber handle · Includes nylon sheath</div><div class="pc-price">$17.00</div></div>
+      </div>
+    </div>
+
+    <!-- LIGHTING -->
+    <div class="screen" id="screen-lighting">
+      <div class="sec-head"><h2>Lighting</h2><div class="sec-line"></div><div class="sec-badge">Flashlights · Headlamps · UV · Emergency Kits</div></div>
+      <div class="divider"><div class="div-label">Active Products</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/stormprep/" target="_blank" style="color:var(--blue);text-decoration:none;">STORMPREP 🔗</a></div><div class="pc-name">NEBO Emergency Kit – 3 Piece</div><div class="pc-spec">SLIM+ 1200 Flashlight · TRANSCEND Headlamp · Waterproof Case · USB-C Charging · TN Warehouse</div><div class="pc-price">$135.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/torchyuv/" target="_blank" style="color:var(--blue);text-decoration:none;">TORCHYUV 🔗</a></div><div class="pc-name">NEBO Torchy UV Blacklight – Dual Band UV-A</div><div class="pc-spec">Dual Band UV-A · 3 AAA batteries included · IPX4 · Aircraft-grade aluminum · TN Warehouse</div><div class="pc-price">$21.00</div></div>
+      </div>
+      <div class="divider"><div class="div-label">Close Outs / Discontinued</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">LUXNANO</div><div class="pc-name">Nano Luxtreme Pocket Light</div><div class="pc-spec">420 lumen Turbo · USB-C Rechargeable · IPX6 · Aircraft-grade aluminum · Colors: Blue / Black · TN Warehouse</div><div class="pc-price">$35.00</div></div>
+      </div>
+    </div>
+
+    <!-- MISCELLANEOUS -->
+    <div class="screen" id="screen-misc">
+      <div class="sec-head"><h2>Miscellaneous</h2><div class="sec-line"></div><div class="sec-badge">Tarps · Tools · Safety · Straps · Spill Control</div></div>
+      <div class="divider"><div class="div-label">General Miscellaneous Products</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt68/" target="_blank" style="color:var(--blue);text-decoration:none;">BT68 🔗</a></div><div class="pc-name">Blue Tarp – 6' x 8'</div><div class="pc-spec">5 Mil · Waterproof · Weatherproof Polyethylene · TN Warehouse</div><div class="pc-price">$6.79</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/contrtb/" target="_blank" style="color:var(--blue);text-decoration:none;">CONTRTB 🔗</a></div><div class="pc-name">Contractor Trash Bags – 32" x 50"</div><div class="pc-spec">Heavy Duty · Puncture-Resistant Polyethylene · TN Warehouse</div><div class="pc-price">$28.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/hothands-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">HOTHANDS 🔗</a></div><div class="pc-name">HotHands Hand Warmers – 2 Pack</div><div class="pc-spec">Air-Activated · 10+ hrs · 30% warmer than leading brands · TN Warehouse</div><div class="pc-price">$2.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/knife/" target="_blank" style="color:var(--blue);text-decoration:none;">KNIFE 🔗</a></div><div class="pc-name">Utility Knife – Ergonomic Grip</div><div class="pc-spec">Heavy Duty · Includes Blade · Improved Grip · TN Warehouse</div><div class="pc-price">$7.19</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/nctemp-tp-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">NCTemp-TP 🔗</a></div><div class="pc-name">Non-Contact Thermometer – Multi-Function</div><div class="pc-spec">Room · Surface · Object · Digital Readout · TN Warehouse</div><div class="pc-price">$120.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/oilsocks-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">OILSOCKS 🔗</a></div><div class="pc-name">Oil-Only Sorbent Sock – 3" x 4'</div><div class="pc-spec">Absorbs up to 1 gallon · Polypropylene · Reusable · TN Warehouse</div><div class="pc-price">$5.49</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rs10/" target="_blank" style="color:var(--blue);text-decoration:none;">RS10 🔗</a></div><div class="pc-name">HD Rubber Tie-Down Strap – 10"</div><div class="pc-spec">EPDM · Includes Hooks · Weather-Resistant · TN Warehouse</div><div class="pc-price">$2.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rs15/" target="_blank" style="color:var(--blue);text-decoration:none;">RS15 🔗</a></div><div class="pc-name">HD Rubber Tie-Down Strap – 15"</div><div class="pc-spec">EPDM · High Elasticity · Weather-Resistant · TN Warehouse</div><div class="pc-price">$3.59</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/rw-100-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">RW-100 🔗</a></div><div class="pc-name">Alcohol Wipes – 100 Pack</div><div class="pc-spec">70% IPA · Made in USA · For respirators & PPE · TN Warehouse</div><div class="pc-price">$15.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/swcc1-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">SWCC1 🔗</a></div><div class="pc-name">Velcro Cord Connector</div><div class="pc-spec">Secures extension cords & power tools · Reusable · TN Warehouse</div><div class="pc-price">$4.99</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/tape25-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">TAPE25 🔗</a></div><div class="pc-name">Tape Measure – 25' x 1"</div><div class="pc-spec">Slide Hook · Inside & Outside · TN Warehouse</div><div class="pc-price">$8.39</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/trap-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">Trap-TP 🔗</a></div><div class="pc-name">Animal Trap – 31.5" x 11" x 13"</div><div class="pc-spec">Wire Dia: 2.5mm · Humane · Durable Wire Construction · TN Warehouse</div><div class="pc-price">$42.00</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/unisocks-detail/" target="_blank" style="color:var(--blue);text-decoration:none;">UNISOCKS 🔗</a></div><div class="pc-name">Universal Sorbent Sock – 3" x 4'</div><div class="pc-spec">Polypropylene · Oil-Only Absorbent · TN Warehouse</div><div class="pc-price">$4.49</div></div>
+      </div>
+      <div class="divider"><div class="div-label">Blue Tarps — Full Size Range</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt68/" target="_blank" style="color:var(--blue);text-decoration:none;">BT68 🔗</a></div><div class="pc-name">Blue Tarp – 6' x 8'</div><div class="pc-spec">5 Mil · Waterproof · Polyethylene · TN Warehouse</div><div class="pc-price">$6.79</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt1216/" target="_blank" style="color:var(--blue);text-decoration:none;">BT1216 🔗</a></div><div class="pc-name">Blue Tarp – 12' x 16'</div><div class="pc-spec">5 Mil · Waterproof · Close Out · TN Warehouse</div><div class="pc-price">$12.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt1620/" target="_blank" style="color:var(--blue);text-decoration:none;">BT1620 🔗</a></div><div class="pc-name">Blue Tarp – 16' x 20'</div><div class="pc-spec">5 Mil · Waterproof · Close Out · TN Warehouse</div><div class="pc-price">$37.29</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt1824/" target="_blank" style="color:var(--blue);text-decoration:none;">BT1824 🔗</a></div><div class="pc-name">Blue Tarp – 18' x 24'</div><div class="pc-spec">5 Mil · Waterproof · Close Out · TN Warehouse</div><div class="pc-price">$56.89</div></div>
+        <div class="pc"><div class="pc-sku"><a href="https://callfortools.com/product/bt2040/" target="_blank" style="color:var(--blue);text-decoration:none;">BT2040 🔗</a></div><div class="pc-name">Blue Tarp – 20' x 40'</div><div class="pc-spec">5 Mil · Waterproof · Close Out · TN Warehouse</div><div class="pc-price">$113.29</div></div>
+      </div>
+    </div>
+
+    <!-- FASTENING -->
+    <div class="screen" id="screen-fastening">
+      <div class="sec-head"><h2>Fastening</h2><div class="sec-line"></div><div class="sec-badge">Anchors · Zamac · Sharpies · Tape</div></div>
+      <div class="pitch-wrap">
+        <div class="pw-head"><div class="pw-icon">🖊️</div><div><div class="pw-title">SHARPIES — EASY ADD-ON</div><div class="pw-sub">Fine Point · Retractable · Chisel Tip · Red · Blue · Silver · Black</div></div></div>
+        <div class="pitch-steps">
+          <div class="step"><div class="step-num">1</div><div class="step-label">Open</div><div class="step-body">One thing everybody uses but <strong>always forgets</strong> — Sharpies.</div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-label">The Price</div><div class="step-body">In stores — <strong>$4 each.</strong> My price — <em>$1.99.</em></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-label">The Deal</div><div class="step-body">Since I already have product heading your way, <strong>throw a box in.</strong> 48 in a box — <strong>$95.52.</strong></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-label">Options</div><div class="step-body">Fine Point, Retractable, Chisel Tip Pro <strong>$2.99</strong>, 4-color Set <strong>$6.89.</strong></div></div>
+        </div>
+        <div class="deal-row"><div><div class="price-big">$1.99</div><div class="price-note">each · 48/box = $95.52</div></div><div class="tags"><span class="tag tag-g">✓ Perfect Add-On</span><span class="tag tag-g">✓ Easy Close</span></div></div>
+      </div>
+      <div class="divider"><div class="div-label">All Fastening SKUs</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">SH-30102</div><div class="pc-name">Sharpie Red Fine Point</div><div class="pc-spec">Permanent · Most surfaces</div><div class="pc-price">$1.39</div></div>
+        <div class="pc"><div class="pc-sku">SH-39108</div><div class="pc-name">Sharpie Silver Metallic Fine</div><div class="pc-spec">Dark surfaces</div><div class="pc-price">$1.79</div></div>
+        <div class="pc"><div class="pc-sku">SH-34802</div><div class="pc-name">Sharpie Pro Chisel Tip Red</div><div class="pc-spec">50% longer life · Anti-roll</div><div class="pc-price">$2.99</div></div>
+        <div class="pc"><div class="pc-sku">SYGANCHOR</div><div class="pc-name">Super Ribbed Yellow Anchor Plugs</div><div class="pc-spec">1000 pcs/bag · #10 screw</div><div class="pc-price">$40.99</div></div>
+        <div class="pc"><div class="pc-sku">COMBO</div><div class="pc-name">Drywall Anchor Kit — 3-Way</div><div class="pc-spec">100 anchors + 100 screws + bit</div><div class="pc-price">$14.39</div></div>
+        <div class="pc"><div class="pc-sku">PF02844</div><div class="pc-name">Zamac Hammer Screw 1/4"×1-1/2"</div><div class="pc-spec">100/box · 1-step drive</div><div class="pc-price">$34.90</div></div>
+        <div class="pc"><div class="pc-sku">PF02848</div><div class="pc-name">Zamac Hammer Screw 1/4"×2-1/4"</div><div class="pc-spec">100/box · Corrosion-resistant</div><div class="pc-price">$62.90</div></div>
+        <div class="pc"><div class="pc-sku">TAPE25</div><div class="pc-name">Tape Measure — 25ft×1"</div><div class="pc-spec">Slide hook · Inside & outside</div><div class="pc-price">$8.39</div></div>
+      </div>
+    </div>
+
+    <!-- WIRE & ELECTRICAL -->
+    <div class="screen" id="screen-electric">
+      <div class="sec-head"><h2>Wire & Electrical</h2><div class="sec-line"></div><div class="sec-badge">Wire Nuts · Cable Ties · Tape · Speedwrap</div></div>
+      <div class="divider"><div class="div-label">Gardner Bender Wire Connectors</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">BAGREDST</div><div class="pc-name">GB Red Straights — 250/bag</div><div class="pc-spec">#18–#10 AWG</div><div class="pc-price">$20.02</div></div>
+        <div class="pc"><div class="pc-sku">BAGORNGST</div><div class="pc-name">GB Orange Straights — 500/bag</div><div class="pc-spec">#22–#14 AWG</div><div class="pc-price">$28.19</div></div>
+        <div class="pc"><div class="pc-sku">BAGYELWING</div><div class="pc-name">GB Yellow Winged — 500/bag</div><div class="pc-spec">#22–#10 AWG</div><div class="pc-price">$36.49</div></div>
+        <div class="pc"><div class="pc-sku">BAGREDWING</div><div class="pc-name">GB Red Winged — 500/bag</div><div class="pc-spec">#22–#6 AWG</div><div class="pc-price">$49.19</div></div>
+        <div class="pc"><div class="pc-sku">13-089</div><div class="pc-name">GB Big Blue Heavy Duty — 100/bag</div><div class="pc-spec">#14–#6 AWG</div><div class="pc-price">$42.89</div></div>
+        <div class="pc"><div class="pc-sku">BagIDorange</div><div class="pc-name">Buchanan/Ideal Ribbed — 500/bag</div><div class="pc-spec">#14–#22 AWG</div><div class="pc-price">$34.49</div></div>
+      </div>
+      <div class="divider"><div class="div-label">Cable Ties</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">7UV100A</div><div class="pc-name">ACT 7" Black Standard — 100/bag</div><div class="pc-spec">50 lb tensile</div><div class="pc-price">$4.99</div></div>
+        <div class="pc"><div class="pc-sku">11N100A</div><div class="pc-name">ACT 11" Natural Standard — 100/bag</div><div class="pc-spec">50 lb tensile</div><div class="pc-price">$8.99</div></div>
+        <div class="pc"><div class="pc-sku">14UV100A</div><div class="pc-name">ACT 14" Black Standard — 100/bag</div><div class="pc-spec">50 lb tensile</div><div class="pc-price">$10.49</div></div>
+        <div class="pc"><div class="pc-sku">14UV120A</div><div class="pc-name">ACT 14" Black Heavy Duty — 100/bag</div><div class="pc-spec">120 lb tensile</div><div class="pc-price">$18.99</div></div>
+        <div class="pc"><div class="pc-sku">24UV175B</div><div class="pc-name">AEM 24" Black Heavy Duty — 50/bag</div><div class="pc-spec">175 lb tensile</div><div class="pc-price">$22.29</div></div>
+      </div>
+      <div class="divider"><div class="div-label">Tape & Speedwrap</div><div class="div-line"></div></div>
+      <div class="prod-cards">
+        <div class="pc"><div class="pc-sku">IBLACK</div><div class="pc-name">Black Electrical Tape 3/4"×60'</div><div class="pc-spec">7mil · Sunlight resistant</div><div class="pc-price">$1.99</div></div>
+        <div class="pc"><div class="pc-sku">IPHASE</div><div class="pc-name">Phase Tape 3/4"×60' — Color Coded</div><div class="pc-spec">Red · White · Blue · Green · Yellow</div><div class="pc-price">$2.19</div></div>
+        <div class="pc"><div class="pc-sku">RUFFDUCT</div><div class="pc-name">Ruff Duct Tape 2"×60'</div><div class="pc-spec">9–10 mil · Cloth-backed</div><div class="pc-price">$9.49</div></div>
+        <div class="pc"><div class="pc-sku">TEF12</div><div class="pc-name">Teflon Tape 1/2"×520"</div><div class="pc-spec">Thread sealing</div><div class="pc-price">$1.29</div></div>
+        <div class="pc"><div class="pc-sku">V3475BLK</div><div class="pc-name">Speedwrap Black 3/4"×75'</div><div class="pc-spec">Hook & loop · Cut-to-length</div><div class="pc-price">$69.49</div></div>
+        <div class="pc"><div class="pc-sku">V3475BLU</div><div class="pc-name">Speedwrap Blue 3/4"×75'</div><div class="pc-spec">Hook & loop · Cut-to-length</div><div class="pc-price">$42.29</div></div>
+      </div>
+    </div>
+
+    <!-- PRICE SHEET READER -->
+    <div class="screen" id="screen-pricereader">
+      <div class="sec-head"><h2>Price Sheet Reader</h2><div class="sec-line"></div><div class="sec-badge">XLSX · All Tabs · Live Links</div></div>
+      <div class="info-box"><strong>Instructions:</strong> Upload <strong>Price Books 1.xlsx</strong> to view all product tabs with live hyperlinks. HY Part Numbers with embedded links will be clickable 🔗. Use this to look up rep pricing and customer links on the fly.</div>
+
+      <div id="pr-upload-zone" class="pr-upload-box" onclick="document.getElementById('pr-file-input').click()">
+        <div style="font-size:40px;margin-bottom:12px;">📂</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;margin-bottom:8px;">Upload Price Books 1.xlsx</div>
+        <div style="font-size:14px;color:var(--muted);">Click here or drag & drop your file</div>
+        <input type="file" id="pr-file-input" accept=".xlsx,.xls" style="display:none" onchange="prHandleFile(this.files[0])">
+      </div>
+
+      <div id="pr-content" style="display:none;">
+        <div id="pr-sheet-tabs" class="pr-sheet-tabs"></div>
+        <div id="pr-stats" style="background:var(--mid);border:1px solid var(--border);padding:10px 16px;font-size:13px;color:var(--muted);margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap;"></div>
+        <div id="pr-table-container" style="overflow-x:auto;margin-bottom:24px;"></div>
+        <div id="pr-links-container"></div>
+      </div>
+    </div>
+
+    <!-- PRODUCT LINKS -->
+    <div class="screen" id="screen-links">
+      <div class="sec-head"><h2>Product Links</h2><div class="sec-line"></div><div class="sec-badge">Customer Links · Rep Links</div></div>
+      <div class="info-box">
+        <strong>🛒 Customer Link</strong> — Send this to the customer. No pricing shown. They enter their email to request a quote.<br>
+        <strong>📋 Rep Link</strong> — For reps only. Shows updated costs on callfortools.com.
+      </div>
+      <table class="links-table">
+        <thead><tr><th style="width:40%">Product</th><th style="width:30%">🛒 Customer Link</th><th style="width:30%">📋 Rep Link</th></tr></thead>
+        <tbody>
+          <tr class="cat-row"><td colspan="3">🔩 DRILL BITS</td></tr>
+          <tr>
+            <td><div class="prod-label">29-Piece Black & Gold Jobber Kit</div><div class="prod-meta">SKU: BG29PC · $199.90/kit · 6/box</div></td>
+            <td><a href="https://www.toolsforthetrades.com/products/heavy-duty-black-and-gold-jobber-bit-kit-29-pieces-from-1-16-1-2-by-64ths?_pos=2&_sid=f51746ef2&_ss=r" target="_blank" class="link-btn link-btn-blue">↗ toolsforthetrades.com</a></td>
+            <td><a href="https://callfortools.com/product/bg29pc-detail/" target="_blank" class="link-btn link-btn-gold">↗ callfortools.com</a></td>
+          </tr>
+          <tr class="cat-row"><td colspan="3">🪚 SAW BLADES — Links Coming Soon</td></tr>
+          <tr class="cat-row"><td colspan="3">⚙️ ABRASIVE WHEELS — Links Coming Soon</td></tr>
+          <tr class="cat-row"><td colspan="3">🦺 SAFETY PRODUCTS — Links Coming Soon</td></tr>
+        </tbody>
+      </table>
+      <div style="background:var(--gray);border:1px solid var(--border);border-left:3px solid rgba(255,255,255,0.08);padding:18px 22px;display:flex;align-items:center;gap:14px;">
+        <span style="font-size:20px;">➕</span>
+        <div><div style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.4);">More products coming</div><div style="font-size:12px;color:rgba(255,255,255,0.2);margin-top:2px;">Send the customer + rep link for each product and I'll add them here.</div></div>
+      </div>
+    </div>
+
+    <!-- FULL PRICE BOOK -->
+    <div class="screen" id="screen-pricebook">
+      <div class="sec-head"><h2>Full Price Book</h2><div class="sec-line"></div><div class="sec-badge">All SKUs · All Categories</div></div>
+      <div id="pricebook-marking">
+        <div class="divider"><div class="div-label">Marking & Tape</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">SH-30102</div><div class="pc-name">Sharpie Red Fine Point</div><div class="pc-spec">Permanent</div><div class="pc-price">$1.39</div></div>
+          <div class="pc"><div class="pc-sku">SH-32722</div><div class="pc-name">Sharpie Retractable Red Fine</div><div class="pc-spec">Retractable</div><div class="pc-price">$2.69</div></div>
+          <div class="pc"><div class="pc-sku">SH-39108</div><div class="pc-name">Sharpie Silver Metallic Fine</div><div class="pc-spec">Dark surfaces</div><div class="pc-price">$1.79</div></div>
+          <div class="pc"><div class="pc-sku">SH-34802</div><div class="pc-name">Sharpie Pro Chisel Tip Red</div><div class="pc-spec">50% longer life</div><div class="pc-price">$2.99</div></div>
+          <div class="pc"><div class="pc-sku">RED61000ND</div><div class="pc-name">Non-Detectable Warning Tape Red</div><div class="pc-spec">6"×1000' · Electric Line</div><div class="pc-price">$46.90</div></div>
+          <div class="pc"><div class="pc-sku">BLACKDUCT</div><div class="pc-name">Duct Tape 10mil 2"×60'</div><div class="pc-spec">Black · All purpose</div><div class="pc-price">$9.49</div></div>
+        </div>
+      </div>
+      <div id="pricebook-portaband" style="display:none">
+        <div class="divider"><div class="div-label">Portaband Blades</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">PB1418</div><div class="pc-name">MK Morse Portaband 44-7/8"</div><div class="pc-spec">14/18 TPI · Bi-Metal</div><div class="pc-price">$9.79</div></div>
+          <div class="pc"><div class="pc-sku">PB18</div><div class="pc-name">MK Morse Portaband 44-7/8"</div><div class="pc-spec">18 TPI · Bi-Metal</div><div class="pc-price">$10.29</div></div>
+          <div class="pc"><div class="pc-sku">PB24</div><div class="pc-name">MK Morse Portaband 44-7/8"</div><div class="pc-spec">24 TPI · Bi-Metal</div><div class="pc-price">$9.29</div></div>
+          <div class="pc"><div class="pc-sku">PB14-3278</div><div class="pc-name">MK Morse Portaband 32-7/8"</div><div class="pc-spec">14 TPI · Bi-Metal</div><div class="pc-price">$11.89</div></div>
+        </div>
+      </div>
+      <div id="pricebook-power" style="display:none">
+        <div class="divider"><div class="div-label">Power Tools</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">BDRILLB</div><div class="pc-name">Bosch 18V Brushless Drill (Bare)</div><div class="pc-spec">1/2" · DDS182B</div><div class="pc-price">$150.00</div></div>
+          <div class="pc"><div class="pc-sku">CRS180B</div><div class="pc-name">Bosch 18V Recip Saw (Bare)</div><div class="pc-spec">1-1/8" stroke</div><div class="pc-price">$121.00</div></div>
+          <div class="pc"><div class="pc-sku">GWS8-45</div><div class="pc-name">Bosch 7.5A Angle Grinder 4.5"</div><div class="pc-spec">Includes aux handle & guards</div><div class="pc-price">$107.00</div></div>
+          <div class="pc"><div class="pc-sku">DCS354D1</div><div class="pc-name">DeWalt 20V Oscillating Multi-Tool</div><div class="pc-spec">2Ah + charger + blades</div><div class="pc-price">$223.00</div></div>
+          <div class="pc"><div class="pc-sku">CS10</div><div class="pc-name">Bosch 7.25" Circular Saw 24T</div><div class="pc-spec">15A · 5,600 RPM</div><div class="pc-price">$181.00</div></div>
+          <div class="pc"><div class="pc-sku">JSH180B</div><div class="pc-name">Bosch 18V Jig Saw (Bare)</div><div class="pc-spec">T-shank · 45° bevel · LED</div><div class="pc-price">$168.89</div></div>
+        </div>
+      </div>
+      <div id="pricebook-speedwrap" style="display:none">
+        <div class="divider"><div class="div-label">Speedwrap Hook & Loop</div><div class="div-line"></div></div>
+        <div class="prod-cards">
+          <div class="pc"><div class="pc-sku">V1275BLK</div><div class="pc-name">Speedwrap Black 1/2"×75'</div><div class="pc-spec">Cut-to-length</div><div class="pc-price">$47.49</div></div>
+          <div class="pc"><div class="pc-sku">V3475BLK</div><div class="pc-name">Speedwrap Black 3/4"×75'</div><div class="pc-spec">Cut-to-length</div><div class="pc-price">$69.49</div></div>
+          <div class="pc"><div class="pc-sku">V3475BLU</div><div class="pc-name">Speedwrap Blue 3/4"×75'</div><div class="pc-spec">Cut-to-length</div><div class="pc-price">$42.29</div></div>
+          <div class="pc"><div class="pc-sku">V3475ORG</div><div class="pc-name">Speedwrap Orange 3/4"×75'</div><div class="pc-spec">Cut-to-length</div><div class="pc-price">$42.29</div></div>
+          <div class="pc"><div class="pc-sku">V345BLK</div><div class="pc-name">Speedwrap Black Strap 3/4"×5yd</div><div class="pc-spec">Pre-cut strap</div><div class="pc-price">$8.79</div></div>
+          <div class="pc"><div class="pc-sku">V1275CRAN</div><div class="pc-name">Speedwrap Plenum Maroon 1/2"×75'</div><div class="pc-spec">Air handling rated</div><div class="pc-price">$66.39</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRADES -->
+    <div class="screen" id="screen-trades">
+      <div class="sec-head"><h2>Products by Trade</h2><div class="sec-line"></div><div class="sec-badge">Quick Reference</div></div>
+      <div class="info-box"><strong>How to use:</strong> When a prospect tells you their trade, pull this up instantly. Know what to pitch before you start talking.</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Trade</th><th>Lead With</th><th>Add-On Items</th></tr></thead>
+        <tbody>
+          <tr><td>⚡ Electrical</td><td>Recip Blades · Portaband · Oscillating · Hole Saws</td><td>Wire Nuts · Cable Ties · Speedwrap · Electric Tape · Sharpies</td></tr>
+          <tr><td>🚿 Plumbing</td><td>Recip Blades · Portaband · Self-Feed Bits · Hole Saws</td><td>Teflon Tape · Duct Tape · Safety Glasses · First Aid Kits</td></tr>
+          <tr><td>🏠 Framing</td><td>Recip Blades · Skilsaw Blades · Jigsaw Blades · Jobber Bits</td><td>Sharpies · Hard Hats · Safety Glasses · Dust Masks</td></tr>
+          <tr><td>🌡️ HVAC</td><td>Recip Blades · Portaband · Hole Saws · Oscillating</td><td>Cable Ties · Wire Nuts · Duct Tape · Speedwrap</td></tr>
+          <tr><td>🔨 Remodeling</td><td>Demo Recip Blades · Oscillating · Diamond Blades</td><td>Caution Tape · Safety Glasses · Gloves · Dust Masks</td></tr>
+          <tr><td>🏗️ Concrete</td><td>Diamond Blades · Cut-Off Wheels · SDS Bits</td><td>Concrete Anchors · Hard Hats · Safety Glasses</td></tr>
+          <tr><td>🏚️ Demolition</td><td>Demo Recip Blades · Diamond Blades · Cut-Off Wheels</td><td>Hard Hats · Safety Glasses · Gloves · Dust Masks</td></tr>
+          <tr><td>🏠 Roofing</td><td>Recip Blades · Skilsaw Blades · Diamond Blades</td><td>Safety Glasses · Hard Hats · Caution Tape · Gloves</td></tr>
+          <tr><td>🪟 Floor & Tile</td><td>Diamond Blades (Tile) · Oscillating · Grout Blades</td><td>Safety Glasses · Dust Masks · First Aid Kits</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ── DRAG & DROP ──
+const zone = document.getElementById('pr-upload-zone');
+if (zone) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor='var(--red)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor='rgba(255,255,255,0.15)'; });
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.style.borderColor='rgba(255,255,255,0.15)';
+    const file = e.dataTransfer.files[0];
+    if (file) prHandleFile(file);
+  });
+}
+
+// ── PRICE READER ──
+let prWB = null;
+
+function prHandleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      prWB = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      document.getElementById('pr-upload-zone').style.display = 'none';
+      document.getElementById('pr-content').style.display = 'block';
+      prBuildTabs();
+      prRenderSheet(0);
+    } catch(err) {
+      alert('Could not read file: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function prBuildTabs() {
+  const el = document.getElementById('pr-sheet-tabs');
+  el.innerHTML = '';
+  prWB.SheetNames.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.className = 'pr-tab-btn' + (i === 0 ? ' active' : '');
+    b.textContent = name;
+    b.onclick = () => prRenderSheet(i);
+    b.id = 'prtab' + i;
+    el.appendChild(b);
+  });
+}
+
+function prRenderSheet(idx) {
+  // Update tab styles
+  prWB.SheetNames.forEach((_, i) => {
+    const b = document.getElementById('prtab' + i);
+    if (b) b.className = 'pr-tab-btn' + (i === idx ? ' active' : '');
+  });
+
+  const ws = prWB.Sheets[prWB.SheetNames[idx]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+  // Collect hyperlinks
+  const links = {};
+  Object.keys(ws).forEach(ref => {
+    try {
+      if (ws[ref] && ws[ref].l && ws[ref].l.Target) links[ref] = ws[ref].l.Target;
+    } catch(e) {}
+  });
+
+  const linkCount = Object.keys(links).length;
+  const rowCount = Math.max(0, rows.length - 1);
+
+  // Stats
+  document.getElementById('pr-stats').innerHTML =
+    `<span>📋 <strong style="color:#fff">${prWB.SheetNames[idx]}</strong></span>` +
+    `<span>Products: <strong style="color:var(--gold)">${rowCount}</strong></span>` +
+    `<span>Links found: <strong style="color:var(--green)">${linkCount}</strong></span>`;
+
+  // Table
+  const headers = rows[0] || [];
+  let t = `<table style="width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;">
+    <thead><tr style="background:var(--red);">
+      ${headers.map(h => `<th style="padding:8px 14px;text-align:left;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;font-size:11px;">${h}</th>`).join('')}
+    </tr></thead><tbody>`;
+
+  rows.slice(1).forEach((row, ri) => {
+    t += `<tr style="background:${ri % 2 === 0 ? 'var(--gray)' : 'var(--mid)'};">`;
+    headers.forEach((_, ci) => {
+      const cell = row[ci] !== undefined ? row[ci] : '';
+      const ref = XLSX.utils.encode_col(ci) + (ri + 2);
+      const href = links[ref];
+      if (href) {
+        t += `<td style="padding:7px 14px;border-bottom:1px solid var(--border);">
+          <a href="${href}" target="_blank" style="color:var(--blue);text-decoration:underline;font-weight:600;">${cell} 🔗</a></td>`;
+      } else {
+        t += `<td style="padding:7px 14px;border-bottom:1px solid var(--border);color:var(--text);">${cell}</td>`;
+      }
+    });
+    t += '</tr>';
+  });
+  t += '</tbody></table>';
+  document.getElementById('pr-table-container').innerHTML = t;
+
+  // Link summary
+  if (linkCount > 0) {
+    let s = `<div style="background:var(--gray);border:1px solid var(--border);padding:22px 26px;border-top:3px solid var(--red);">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--gold);margin-bottom:16px;">All Links in This Sheet (${linkCount})</div>
+      <div style="display:grid;grid-template-columns:50px 180px 1fr 80px;border-top:1px solid var(--border);">
+        <div style="padding:7px 0;color:var(--red);font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;font-weight:700;border-bottom:1px solid var(--border);">REF</div>
+        <div style="padding:7px 0;color:var(--red);font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;font-weight:700;border-bottom:1px solid var(--border);">SKU / VALUE</div>
+        <div style="padding:7px 0;color:var(--red);font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;font-weight:700;border-bottom:1px solid var(--border);">URL</div>
+        <div style="padding:7px 0;color:var(--red);font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;font-weight:700;border-bottom:1px solid var(--border);">OPEN</div>`;
+
+    Object.entries(links).forEach(([ref, url]) => {
+      const colStr = ref.match(/[A-Z]+/)[0];
+      const rowNum = parseInt(ref.match(/\d+/)[0]);
+      const ci = XLSX.utils.decode_col(colStr);
+      const ri = rowNum - 1;
+      const val = (rows[ri] && rows[ri][ci] !== undefined) ? rows[ri][ci] : '';
+      const safeUrl = String(url).replace(/"/g, '&quot;');
+      s += `<div style="padding:7px 0;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border);">${ref}</div>
+            <div style="padding:7px 0;color:#fff;font-weight:600;font-size:13px;border-bottom:1px solid var(--border);">${val}</div>
+            <div style="padding:7px 0;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--border);">${url}</div>
+            <div style="padding:7px 0;border-bottom:1px solid var(--border);">
+              <a href="${safeUrl}" target="_blank" style="color:var(--blue);font-size:11px;font-weight:700;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;">↗ OPEN</a>
+            </div>`;
+    });
+    s += '</div></div>';
+    document.getElementById('pr-links-container').innerHTML = s;
+  } else {
+    document.getElementById('pr-links-container').innerHTML =
+      '<div style="color:var(--muted);font-size:13px;padding:12px 0;">No embedded hyperlinks found in this sheet.</div>';
+  }
+}
+
+// ── NAVIGATION ──
+const TAB_CONFIG = {
+  saw:[{id:'recip',label:'Recip'},{id:'demo',label:'Demo'},{id:'oscil',label:'Oscillating'},{id:'diamond',label:'Diamond'},{id:'jigsaw',label:'Jigsaw'},{id:'skilsaw',label:'Circular'}],
+  drill:[{id:'jobber',label:'Jobber & Insert Bits'},{id:'sds',label:'SDS+ & SDS Max'},{id:'holesaws',label:'Hole Saws'},{id:'selffeed',label:'Self-Feed'}],
+  pricebook:[{id:'marking',label:'Marking'},{id:'portaband',label:'Portaband'},{id:'power',label:'Power Tools'},{id:'speedwrap',label:'Speedwrap'}]
+};
+const PAGE_TITLES = {
+  home:'HOME', onboard:'NEW REP GUIDE', scripts:'SCRIPTS', objections:'OBJECTIONS',
+  checklist:'CLOSING CHECKLIST', email:'EMAIL TEMPLATES', saw:'SAW BLADES',
+  drill:'DRILL BITS', abrasive:'ABRASIVE WHEELS', safety:'SAFETY PRODUCTS',
+  fastening:'FASTENING', electric:'WIRE & ELECTRICAL', pricebook:'PRICE BOOK',
+  powertools:'POWER TOOLS',
+  protective:'PROTECTIVE CLOTHING',
+  marking:'MARKING',
+  gloves:'GLOVES',
+  earprotection:'EAR PROTECTION',
+  firstaid:'FIRST AID KITS',
+  knives:'KNIVES ETC.',
+  lighting:'LIGHTING',
+  misc:'MISCELLANEOUS',
+  trades:'PRODUCTS BY TRADE', links:'PRODUCT LINKS', pricereader:'PRICE SHEET READER'
+};
+let currentScreen = 'home';
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + id);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(i => {
+    if (i.getAttribute('onclick') && i.getAttribute('onclick').includes("'" + id + "'")) i.classList.add('active');
+  });
+  const titleEl = document.getElementById('tb-title');
+  if (titleEl) titleEl.textContent = PAGE_TITLES[id] || id.toUpperCase();
+  const tabs = document.getElementById('tb-tabs');
+  tabs.innerHTML = '';
+  if (TAB_CONFIG[id]) {
+    TAB_CONFIG[id].forEach(tab => {
+      const btn = document.createElement('button');
+      btn.className = 'tb-tab';
+      btn.textContent = tab.label;
+      btn.onclick = () => setTab(id, tab.id);
+      tabs.appendChild(btn);
+    });
+  }
+  currentScreen = id;
+  document.getElementById('content').scrollTop = 0;
+}
+
+function setTab(screen, tabId) {
+  if (currentScreen !== screen) show(screen);
+  const prefix = screen + '-';
+  document.querySelectorAll('[id^="' + prefix + '"]').forEach(el => {
+    if (!el.id.includes('screen')) el.style.display = 'none';
+  });
+  const target = document.getElementById(screen + '-' + tabId);
+  if (target) target.style.display = 'block';
+  document.querySelectorAll('.tb-tab').forEach((btn, i) => {
+    btn.classList.toggle('active', TAB_CONFIG[screen] && TAB_CONFIG[screen][i] && TAB_CONFIG[screen][i].id === tabId);
+  });
+  document.getElementById('content').scrollTop = 0;
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  show('home');
+  Object.keys(TAB_CONFIG).forEach(screen => {
+    TAB_CONFIG[screen].forEach((tab, i) => {
+      const el = document.getElementById(screen + '-' + tab.id);
+      if (el && i > 0) el.style.display = 'none';
+    });
+  });
+});
+</script>
+</body>
+</html>
